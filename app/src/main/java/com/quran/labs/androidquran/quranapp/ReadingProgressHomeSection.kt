@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.widget.PopupMenu
 import com.quran.data.model.SuraAyah
 import com.quran.labs.androidquran.R
@@ -17,7 +16,7 @@ import com.quran.labs.androidquran.R
 /**
  * QuranApp: Karten „Weiterlesen“ auf der Startseite – eine je Tracker mit gemerkter Stelle.
  * Antippen springt zur gemerkten Aya (wird im Leser hervorgehoben), „⋮“ bietet
- * Runde abschließen / Zurücksetzen / Umbenennen / Geltungsbereich / Löschen.
+ * Bearbeiten (Name, Geltungsbereich) und Löschen.
  */
 class ReadingProgressHomeSection(
   private val activity: Activity,
@@ -89,38 +88,22 @@ class ReadingProgressHomeSection(
 
   private fun showMenu(anchor: View, tracker: ReadingProgressStore.Tracker) {
     PopupMenu(activity, anchor).apply {
-      menu.add(0, MENU_COMPLETE, 0, R.string.quranapp_tracker_complete)
-      menu.add(0, MENU_RESET, 1, R.string.quranapp_tracker_reset)
-      menu.add(0, MENU_RENAME, 2, R.string.quranapp_tracker_rename)
-      if (!tracker.isDefault) {
-        menu.add(0, MENU_SCOPE, 3, R.string.quranapp_tracker_scope_change)
-        menu.add(0, MENU_DELETE, 4, R.string.quranapp_tracker_delete)
-      }
+      menu.add(0, MENU_EDIT, 0, R.string.quranapp_tracker_edit)
+      if (!tracker.isDefault) menu.add(0, MENU_DELETE, 1, R.string.quranapp_tracker_delete)
       setOnMenuItemClickListener { item ->
         when (item.itemId) {
-          MENU_COMPLETE -> store.complete(tracker.id)?.let {
-            Toast.makeText(
-              activity,
-              activity.getString(R.string.quranapp_tracker_completed, it.name, it.completedCount),
-              Toast.LENGTH_LONG
-            ).show()
-          }
-          MENU_RESET -> store.reset(tracker.id)
-          MENU_RENAME -> ReadingProgressDialogs.askName(
-            activity, R.string.quranapp_tracker_rename, tracker.name
-          ) { name ->
-            store.rename(tracker.id, name)
+          MENU_EDIT -> ReadingProgressDialogs.editTracker(
+            activity, suraName, R.string.quranapp_tracker_edit, tracker.name, tracker.suras,
+            tracker.sura, !tracker.isDefault
+          ) { name, suras ->
+            store.update(tracker.id, name, suras)
             render()
           }
-          MENU_SCOPE -> ReadingProgressDialogs.askScope(
-            activity, suraName, tracker.suras, tracker.sura
-          ) { suras ->
-            store.setScope(tracker.id, suras)
+          MENU_DELETE -> {
+            store.delete(tracker.id)
             render()
           }
-          MENU_DELETE -> store.delete(tracker.id)
         }
-        render()
         true
       }
       show()
@@ -133,10 +116,7 @@ class ReadingProgressHomeSection(
   }
 
   private companion object {
-    const val MENU_COMPLETE = 1
-    const val MENU_RESET = 2
-    const val MENU_RENAME = 3
-    const val MENU_DELETE = 4
-    const val MENU_SCOPE = 5
+    const val MENU_EDIT = 1
+    const val MENU_DELETE = 2
   }
 }

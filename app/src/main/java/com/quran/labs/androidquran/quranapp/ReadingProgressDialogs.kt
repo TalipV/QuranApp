@@ -1,12 +1,18 @@
 package com.quran.labs.androidquran.quranapp
 
 import android.app.Activity
+import android.content.DialogInterface
 import android.text.InputType
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
+import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.EditText
-import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import androidx.appcompat.app.AlertDialog
 import com.quran.labs.androidquran.R
 
@@ -17,7 +23,7 @@ object ReadingProgressDialogs {
 
   /**
    * „Fortschritt merken in …“: Tracker wählen, die für [currentSura] gelten, oder mit
-   * „＋ Neuer Tracker“ einen anlegen (Name, dann Geltungsbereich). Danach [onPicked].
+   * „＋ Neuer Tracker“ einen anlegen. Danach [onPicked].
    */
   fun pickTracker(
     activity: Activity,
@@ -32,87 +38,117 @@ object ReadingProgressDialogs {
       .setTitle(R.string.quranapp_tracker_pick_title)
       .setItems(labels) { _, which -> onPicked(trackers[which]) }
       .setNeutralButton(R.string.quranapp_tracker_new) { _, _ ->
-        askName(activity, R.string.quranapp_tracker_new_title, "") { name ->
-          askScope(activity, suraName, emptySet(), currentSura) { suras ->
-            val tracker = store.create(name, suras)
-            // nur merken, wenn der neue Tracker auch für diese Sure gilt
-            if (tracker.appliesTo(currentSura)) onPicked(tracker)
-          }
+        editTracker(activity, suraName, R.string.quranapp_tracker_new_title, "", emptySet(), currentSura, true) { name, suras ->
+          val tracker = store.create(name, suras)
+          // nur merken, wenn der neue Tracker auch für diese Sure gilt
+          if (tracker.appliesTo(currentSura)) onPicked(tracker)
         }
-      }
-      .setNegativeButton(R.string.quranapp_tracker_cancel, null)
-      .show()
-  }
-
-  /** Namenseingabe für einen neuen oder umbenannten Tracker. */
-  fun askName(activity: Activity, titleRes: Int, initial: String, onName: (String) -> Unit) {
-    val density = activity.resources.displayMetrics.density
-    val input = EditText(activity).apply {
-      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-      setSingleLine(true)
-      setText(initial)
-      setSelection(initial.length)
-      hint = activity.getString(R.string.quranapp_tracker_name_hint)
-    }
-    val frame = FrameLayout(activity).apply {
-      val pad = (20 * density).toInt()
-      setPadding(pad, pad / 2, pad, 0)
-      addView(input)
-    }
-    AlertDialog.Builder(activity)
-      .setTitle(titleRes)
-      .setView(frame)
-      .setPositiveButton(R.string.quranapp_tracker_ok) { _, _ ->
-        val name = input.text.toString().trim()
-        if (name.isNotEmpty()) onName(name)
       }
       .setNegativeButton(R.string.quranapp_tracker_cancel, null)
       .show()
   }
 
   /**
-   * Geltungsbereich: „Ganzer Koran“ oder „Nur bestimmte Suren …“ (Liste zum Ankreuzen).
-   * [current]: bisheriger Bereich; [preselect]: Sure, die beim Ankreuzen vorgewählt ist (0 = keine).
-   * [onScope] bekommt die gewählten Suren (leer = ganzer Koran).
+   * Ein Dialog für Name und Geltungsbereich (Anlegen und Bearbeiten):
+   * Namensfeld, darunter „Ganzer Koran“ / „Nur bestimmte Suren“ und die Suren-Liste zum Ankreuzen,
+   * die nur bei „Nur bestimmte Suren“ bedienbar ist (sonst ausgegraut).
+   *
+   * [preselect]: Sure, die beim Umschalten auf „Nur bestimmte Suren“ vorgewählt wird, wenn noch
+   * nichts angekreuzt ist. [scopeEditable] = false (z. B. „Standard“): Bereich fest „Ganzer Koran“.
+   * [onDone] bekommt Name und Suren (leer = ganzer Koran).
    */
-  fun askScope(
+  fun editTracker(
     activity: Activity,
     suraName: (Int) -> String,
-    current: Set<Int>,
+    titleRes: Int,
+    initialName: String,
+    initialSuras: Set<Int>,
     preselect: Int,
-    onScope: (Set<Int>) -> Unit,
+    scopeEditable: Boolean,
+    onDone: (String, Set<Int>) -> Unit,
   ) {
-    val options = arrayOf<CharSequence>(
-      activity.getString(R.string.quranapp_tracker_scope_all),
-      activity.getString(R.string.quranapp_tracker_scope_suras),
-    )
-    AlertDialog.Builder(activity)
-      .setTitle(R.string.quranapp_tracker_scope_title)
-      .setSingleChoiceItems(options, if (current.isEmpty()) 0 else 1) { dialog, which ->
-        dialog.dismiss()
-        if (which == 0) {
-          onScope(emptySet())
-        } else {
-          val initial = current.ifEmpty { if (preselect in 1..SURA_COUNT) setOf(preselect) else emptySet() }
-          pickSuras(activity, suraName, initial, onScope)
-        }
-      }
-      .setNegativeButton(R.string.quranapp_tracker_cancel, null)
-      .show()
-  }
+    val density = activity.resources.displayMetrics.density
+    val pad = (20 * density).toInt()
 
-  private fun pickSuras(activity: Activity, suraName: (Int) -> String, initial: Set<Int>, onScope: (Set<Int>) -> Unit) {
-    val labels = Array<CharSequence>(SURA_COUNT) { i -> "${i + 1}. ${suraName(i + 1)}" }
-    val checked = BooleanArray(SURA_COUNT) { i -> (i + 1) in initial }
-    AlertDialog.Builder(activity)
-      .setTitle(R.string.quranapp_tracker_scope_suras)
-      .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
-      .setPositiveButton(R.string.quranapp_tracker_ok) { _, _ ->
-        // nichts angekreuzt = ganzer Koran
-        onScope(checked.indices.filter { checked[it] }.map { it + 1 }.toSet())
+    val input = EditText(activity).apply {
+      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+      setSingleLine(true)
+      setText(initialName)
+      setSelection(initialName.length)
+      hint = activity.getString(R.string.quranapp_tracker_name_hint)
+    }
+
+    val allQuran = RadioButton(activity).apply {
+      id = View.generateViewId()
+      text = activity.getString(R.string.quranapp_tracker_scope_all)
+    }
+    val someSuras = RadioButton(activity).apply {
+      id = View.generateViewId()
+      text = activity.getString(R.string.quranapp_tracker_scope_suras)
+    }
+    val scope = RadioGroup(activity).apply {
+      orientation = RadioGroup.VERTICAL
+      setPadding(0, pad / 2, 0, 0)
+      addView(allQuran)
+      addView(someSuras)
+    }
+
+    val labels = List(SURA_COUNT) { i -> "${i + 1}. ${suraName(i + 1)}" }
+    val list = ListView(activity).apply {
+      choiceMode = ListView.CHOICE_MODE_MULTIPLE
+      adapter = ArrayAdapter(activity, android.R.layout.simple_list_item_multiple_choice, labels)
+      initialSuras.filter { it in 1..SURA_COUNT }.forEach { setItemChecked(it - 1, true) }
+    }
+
+    fun setListEnabled(enabled: Boolean) {
+      list.isEnabled = enabled
+      list.alpha = if (enabled) 1f else 0.38f
+      if (enabled && list.checkedItemCount == 0 && preselect in 1..SURA_COUNT) {
+        list.setItemChecked(preselect - 1, true)
+        list.setSelection((preselect - 1 - 2).coerceAtLeast(0))
       }
+    }
+
+    scope.check(if (initialSuras.isEmpty()) allQuran.id else someSuras.id)
+    scope.setOnCheckedChangeListener { _, checkedId -> setListEnabled(checkedId == someSuras.id) }
+    setListEnabled(initialSuras.isNotEmpty())
+    if (initialSuras.isNotEmpty()) list.setSelection((initialSuras.min() - 1 - 2).coerceAtLeast(0))
+    if (!scopeEditable) {
+      allQuran.isEnabled = false
+      someSuras.isEnabled = false
+    }
+
+    val content = LinearLayout(activity).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(pad, pad / 2, pad, 0)
+      addView(input)
+      addView(scope)
+      addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (260 * density).toInt()))
+    }
+
+    val dialog = AlertDialog.Builder(activity)
+      .setTitle(titleRes)
+      .setView(content)
+      .setPositiveButton(R.string.quranapp_tracker_ok, null)
       .setNegativeButton(R.string.quranapp_tracker_cancel, null)
       .show()
+
+    // OK nur mit Namen; sonst Hinweis am Feld und Dialog bleibt offen
+    dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+      val name = input.text.toString().trim()
+      if (name.isEmpty()) {
+        input.error = activity.getString(R.string.quranapp_tracker_name_missing)
+        return@setOnClickListener
+      }
+      val suras = if (scopeEditable && scope.checkedRadioButtonId == someSuras.id) {
+        val checked = list.checkedItemPositions
+        (0 until SURA_COUNT).filter { checked.get(it) }.map { it + 1 }.toSet()
+      } else {
+        emptySet()
+      }
+      dialog.dismiss()
+      onDone(name, suras)
+    }
   }
 
   /** Zweizeilig: Name, darunter klein die gemerkte Stelle (falls vorhanden). */

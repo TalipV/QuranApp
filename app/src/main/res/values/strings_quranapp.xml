@@ -14,14 +14,11 @@
   <string name="quranapp_tracker_page">Seite %1$d</string>
   <string name="quranapp_tracker_completed_count">bisher %1$d× abgeschlossen</string>
   <string name="quranapp_tracker_more">Mehr</string>
-  <string name="quranapp_tracker_complete">Runde abschließen</string>
-  <string name="quranapp_tracker_reset">Stelle zurücksetzen</string>
-  <string name="quranapp_tracker_rename">Umbenennen</string>
   <string name="quranapp_tracker_delete">Tracker löschen</string>
-  <string name="quranapp_tracker_scope_title">Gilt für …</string>
+  <string name="quranapp_tracker_edit">Bearbeiten</string>
+  <string name="quranapp_tracker_name_missing">Bitte einen Namen eingeben</string>
   <string name="quranapp_tracker_scope_all">Ganzer Koran</string>
-  <string name="quranapp_tracker_scope_suras">Nur bestimmte Suren …</string>
-  <string name="quranapp_tracker_scope_change">Geltungsbereich ändern</string>
+  <string name="quranapp_tracker_scope_suras">Nur bestimmte Suren</string>
   <string name="quranapp_tracker_marked">„%1$s“: %2$s gemerkt</string>
   <string name="quranapp_tracker_completed">„%1$s“: Runde abgeschlossen – insgesamt %2$d×</string>
 </resources>

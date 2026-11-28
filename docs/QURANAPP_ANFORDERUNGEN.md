@@ -92,21 +92,18 @@ Offen bleibt: Ayat, die selbst über einen Seitenumbruch gehen, blättern erst m
 | L2 | **Benannte Tracker:** Beim Markieren fragt die App, in welchem Tracker gemerkt wird. Anfangs gibt es nur „Standard“, über „＋“ lassen sich neue anlegen (z. B. „Suratul Kahf“, „Runde mit Freunden“, „Private Khatma“). | 🧪 |
 | L3 | **Geltungsbereich je Tracker:** ganzer Koran oder nur bestimmte Suren. Ein Tracker für bestimmte Suren erscheint beim Markieren nur in diesen Suren (z. B. ein „Suratul Kahf“-Tracker nicht in Al-Baqara). | 🧪 |
 
-**Umsetzung (seit 0.3.0):**
-- *Markieren:* Im Leser lange auf eine Aya tippen, in der Aya-Leiste das Fähnchen wählen. Dann erscheint der Dialog
-  „Fortschritt merken in …“: Liste der Tracker (unter dem Namen klein die gemerkte Stelle), dazu „＋ Neuer Tracker“
-  mit Namenseingabe. Die Aya wird im gewählten Tracker gemerkt.
-- *Tracker:* Ein Tracker merkt sich eine Stelle, egal in welcher Sure. „Standard“ gibt es immer und lässt sich nicht löschen.
+**Umsetzung (Stand 0.5.0):**
+- *Markieren:* Im Leser lange auf eine Aya tippen, in der Aya-Leiste das Fähnchen wählen. Der Dialog „Fortschritt merken in …“
+  zeigt die Tracker, die für die Sure der gedrückten Aya gelten (unter dem Namen klein die gemerkte Stelle), dazu „＋ Neuer Tracker“.
+- *Anlegen / Bearbeiten (ein Dialog):* Namensfeld, direkt darunter „Ganzer Koran“ / „Nur bestimmte Suren“ und die Liste aller
+  114 Suren zum Ankreuzen. Die Liste ist nur bei „Nur bestimmte Suren“ bedienbar, sonst ausgegraut. Beim Umschalten wird die
+  aktuelle Sure vorgewählt. OK geht nur mit Namen. „Standard“ gilt immer für den ganzen Koran (Bereich nicht änderbar).
 - *Startseite:* Je Tracker mit gemerkter Stelle eine Karte, z. B. „Runde mit Freunden – Al-Baqara, Aya 142 · Seite 22 · vor 3 Tagen“.
-  - Antippen springt zur Aya (hervorgehoben).
-  - „⋮“ bietet: Runde abschließen (zählt mit), Stelle zurücksetzen, Umbenennen, Tracker löschen.
-- *Geltungsbereich (seit 0.4.0):* Beim Anlegen nach dem Namen „Gilt für …“: „Ganzer Koran“ oder „Nur bestimmte Suren …“
-  (alle 114 Suren zum Ankreuzen, die aktuelle vorgewählt). Der Markier-Dialog zeigt nur Tracker, die für die Sure der
-  gedrückten Aya gelten. Änderbar über „⋮ → Geltungsbereich ändern“. „Standard“ gilt immer für den ganzen Koran.
-  Bei Trackern mit Suren-Bereich schließt das Markieren der letzten Aya der letzten Sure im Bereich die Runde ab.
+  Antippen springt zur Aya (hervorgehoben). „⋮“: **Bearbeiten** (Name, Geltungsbereich) und **Tracker löschen** (nicht bei „Standard“).
+- *Runden:* Bei Trackern mit Suren-Bereich schließt das Markieren der letzten Aya der letzten Sure im Bereich die Runde ab
+  (zählt mit, „bisher n× abgeschlossen“). „Runde abschließen“ und „Stelle zurücksetzen“ im Menü wurden auf Wunsch entfernt (0.5.0).
 - *Übernahme aus 0.2.0:* Die damals je Sure gemerkten Rezitationen werden einmalig zu Trackern mit dem Namen der Sure
   und dieser Sure als Geltungsbereich.
-- *Abschließen:* über „⋮ → Runde abschließen“; automatisch nur bei Trackern mit Suren-Bereich (siehe oben).
 - *Speicherung:* lokal (SharedPreferences `quranapp_reading_progress`, Schlüssel `trackers`, JSON).
 - *Code:* `app/.../quranapp/ReadingProgressStore.kt`, `ReadingProgressDialogs.kt`, `ReadingProgressHomeSection.kt`;
   Menüpunkt `cab_mark_progress` in `common/toolbar`.

@@ -11,7 +11,8 @@ import org.json.JSONObject
  * Jeder Tracker merkt sich eine Stelle (Sure, Aya, Seite). Er gilt entweder für den ganzen Koran
  * oder nur für bestimmte Suren ([Tracker.suras]) und wird beim Markieren nur dort angeboten.
  * „Standard“ gibt es immer (ganzer Koran); weitere legt der Nutzer im Dialog beim Markieren an.
- * „Runde abschließen“ zählt mit und leert die Stelle. Gespeichert wird lokal in SharedPreferences (JSON).
+ * Bei Trackern mit Suren-Bereich schließt die letzte Aya der letzten Sure die Runde ab (zählt mit,
+ * leert die Stelle). Gespeichert wird lokal in SharedPreferences (JSON).
  */
 class ReadingProgressStore(
   context: Context,
@@ -91,29 +92,15 @@ class ReadingProgressStore(
     return (if (old.hasPosition) MarkResult.UPDATED else MarkResult.STARTED) to updated
   }
 
-  /** Runde abschließen: zählt mit und leert die Stelle. */
-  fun complete(id: String, now: Long = System.currentTimeMillis()): Tracker? {
-    val old = load().firstOrNull { it.id == id } ?: return null
-    val done = old.copy(sura = 0, ayah = 0, page = 0, updatedAt = now, completedCount = old.completedCount + 1)
-    replace(done)
-    return done
-  }
-
-  /** Stelle leeren, ohne zu zählen. */
-  fun reset(id: String) {
+  /** Name und Geltungsbereich ändern (leer = ganzer Koran; „Standard“ bleibt immer ganzer Koran). */
+  fun update(id: String, name: String, suras: Set<Int>) {
     val old = load().firstOrNull { it.id == id } ?: return
-    replace(old.copy(sura = 0, ayah = 0, page = 0))
-  }
-
-  /** Geltungsbereich ändern (leer = ganzer Koran; „Standard“ bleibt immer ganzer Koran). */
-  fun setScope(id: String, suras: Set<Int>) {
-    val old = load().firstOrNull { it.id == id } ?: return
-    if (!old.isDefault) replace(old.copy(suras = suras))
-  }
-
-  fun rename(id: String, name: String) {
-    val old = load().firstOrNull { it.id == id } ?: return
-    if (name.isNotBlank()) replace(old.copy(name = name.trim()))
+    replace(
+      old.copy(
+        name = name.trim().ifEmpty { old.name },
+        suras = if (old.isDefault) emptySet() else suras,
+      )
+    )
   }
 
   /** Löscht den Tracker („Standard“ kann nicht gelöscht werden). */
