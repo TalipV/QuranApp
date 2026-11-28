@@ -90,6 +90,7 @@ Offen bleibt: Ayat, die selbst über einen Seitenumbruch gehen, blättern erst m
 |---|--------|--------|
 | L1 | Eine Sure (z. B. Al-Kahf) entspannt in mehreren Etappen lesen: Stelle markieren, beim nächsten Öffnen der App sofort dorthin. | 🧪 |
 | L2 | **Benannte Tracker:** Beim Markieren fragt die App, in welchem Tracker gemerkt wird. Anfangs gibt es nur „Standard“, über „＋“ lassen sich neue anlegen (z. B. „Suratul Kahf“, „Runde mit Freunden“, „Private Khatma“). | 🧪 |
+| L3 | **Geltungsbereich je Tracker:** ganzer Koran oder nur bestimmte Suren. Ein Tracker für bestimmte Suren erscheint beim Markieren nur in diesen Suren (z. B. ein „Suratul Kahf“-Tracker nicht in Al-Baqara). | 🧪 |
 
 **Umsetzung (seit 0.3.0):**
 - *Markieren:* Im Leser lange auf eine Aya tippen, in der Aya-Leiste das Fähnchen wählen. Dann erscheint der Dialog
@@ -99,9 +100,13 @@ Offen bleibt: Ayat, die selbst über einen Seitenumbruch gehen, blättern erst m
 - *Startseite:* Je Tracker mit gemerkter Stelle eine Karte, z. B. „Runde mit Freunden – Al-Baqara, Aya 142 · Seite 22 · vor 3 Tagen“.
   - Antippen springt zur Aya (hervorgehoben).
   - „⋮“ bietet: Runde abschließen (zählt mit), Stelle zurücksetzen, Umbenennen, Tracker löschen.
-- *Übernahme aus 0.2.0:* Die damals je Sure gemerkten Rezitationen werden einmalig zu Trackern mit dem Namen der Sure.
-- *Geändert gegenüber 0.2.0:* Kein automatisches Abschließen an der letzten Aya einer Sure mehr, weil ein Tracker
-  nicht an eine Sure gebunden ist. Abgeschlossen wird über „⋮ → Runde abschließen“.
+- *Geltungsbereich (seit 0.4.0):* Beim Anlegen nach dem Namen „Gilt für …“: „Ganzer Koran“ oder „Nur bestimmte Suren …“
+  (alle 114 Suren zum Ankreuzen, die aktuelle vorgewählt). Der Markier-Dialog zeigt nur Tracker, die für die Sure der
+  gedrückten Aya gelten. Änderbar über „⋮ → Geltungsbereich ändern“. „Standard“ gilt immer für den ganzen Koran.
+  Bei Trackern mit Suren-Bereich schließt das Markieren der letzten Aya der letzten Sure im Bereich die Runde ab.
+- *Übernahme aus 0.2.0:* Die damals je Sure gemerkten Rezitationen werden einmalig zu Trackern mit dem Namen der Sure
+  und dieser Sure als Geltungsbereich.
+- *Abschließen:* über „⋮ → Runde abschließen“; automatisch nur bei Trackern mit Suren-Bereich (siehe oben).
 - *Speicherung:* lokal (SharedPreferences `quranapp_reading_progress`, Schlüssel `trackers`, JSON).
 - *Code:* `app/.../quranapp/ReadingProgressStore.kt`, `ReadingProgressDialogs.kt`, `ReadingProgressHomeSection.kt`;
   Menüpunkt `cab_mark_progress` in `common/toolbar`.

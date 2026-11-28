@@ -1932,11 +1932,17 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private fun markReadingProgress(ayah: SuraAyah) {
     val suraName = { sura: Int -> quranDisplayData.getSuraName(this, sura, false) }
     val store = ReadingProgressStore(this, suraName)
-    ReadingProgressDialogs.pickTracker(this, store, suraName) { tracker ->
+    ReadingProgressDialogs.pickTracker(this, store, suraName, ayah.sura) { tracker ->
       val page = quranInfo.getPageFromSuraAyah(ayah.sura, ayah.ayah)
-      store.mark(tracker.id, ayah.sura, ayah.ayah, page)?.let { (_, marked) ->
-        val position = getString(R.string.quranapp_tracker_position, suraName(ayah.sura), ayah.ayah)
-        Toast.makeText(this, getString(R.string.quranapp_tracker_marked, marked.name, position), Toast.LENGTH_LONG).show()
+      val isLastAyah = ayah.ayah >= quranInfo.getNumberOfAyahs(ayah.sura)
+      store.mark(tracker.id, ayah.sura, ayah.ayah, page, isLastAyah)?.let { (result, marked) ->
+        val text = if (result == ReadingProgressStore.MarkResult.COMPLETED) {
+          getString(R.string.quranapp_tracker_completed, marked.name, marked.completedCount)
+        } else {
+          val position = getString(R.string.quranapp_tracker_position, suraName(ayah.sura), ayah.ayah)
+          getString(R.string.quranapp_tracker_marked, marked.name, position)
+        }
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
       }
     }
   }

@@ -17,7 +17,7 @@ import com.quran.labs.androidquran.R
 /**
  * QuranApp: Karten „Weiterlesen“ auf der Startseite – eine je Tracker mit gemerkter Stelle.
  * Antippen springt zur gemerkten Aya (wird im Leser hervorgehoben), „⋮“ bietet
- * Runde abschließen / Zurücksetzen / Umbenennen / Löschen.
+ * Runde abschließen / Zurücksetzen / Umbenennen / Geltungsbereich / Löschen.
  */
 class ReadingProgressHomeSection(
   private val activity: Activity,
@@ -92,7 +92,10 @@ class ReadingProgressHomeSection(
       menu.add(0, MENU_COMPLETE, 0, R.string.quranapp_tracker_complete)
       menu.add(0, MENU_RESET, 1, R.string.quranapp_tracker_reset)
       menu.add(0, MENU_RENAME, 2, R.string.quranapp_tracker_rename)
-      if (!tracker.isDefault) menu.add(0, MENU_DELETE, 3, R.string.quranapp_tracker_delete)
+      if (!tracker.isDefault) {
+        menu.add(0, MENU_SCOPE, 3, R.string.quranapp_tracker_scope_change)
+        menu.add(0, MENU_DELETE, 4, R.string.quranapp_tracker_delete)
+      }
       setOnMenuItemClickListener { item ->
         when (item.itemId) {
           MENU_COMPLETE -> store.complete(tracker.id)?.let {
@@ -107,6 +110,12 @@ class ReadingProgressHomeSection(
             activity, R.string.quranapp_tracker_rename, tracker.name
           ) { name ->
             store.rename(tracker.id, name)
+            render()
+          }
+          MENU_SCOPE -> ReadingProgressDialogs.askScope(
+            activity, suraName, tracker.suras, tracker.sura
+          ) { suras ->
+            store.setScope(tracker.id, suras)
             render()
           }
           MENU_DELETE -> store.delete(tracker.id)
@@ -128,5 +137,6 @@ class ReadingProgressHomeSection(
     const val MENU_RESET = 2
     const val MENU_RENAME = 3
     const val MENU_DELETE = 4
+    const val MENU_SCOPE = 5
   }
 }

@@ -8,9 +8,10 @@ import org.json.JSONObject
  * QuranApp: Fortschritts-Tracker – benannte Lesezeichen für Rezitationsrunden
  * (z. B. „Suratul Kahf“, „Runde mit Freunden“, „Private Khatma“).
  *
- * Jeder Tracker merkt sich eine Stelle (Sure, Aya, Seite), egal in welcher Sure. „Standard“ gibt es
- * immer; weitere legt der Nutzer im Dialog beim Markieren an. „Runde abschließen“ zählt mit und
- * leert die Stelle. Gespeichert wird lokal in SharedPreferences (JSON).
+ * Jeder Tracker merkt sich eine Stelle (Sure, Aya, Seite). Er gilt entweder für den ganzen Koran
+ * oder nur für bestimmte Suren ([Tracker.suras]) und wird beim Markieren nur dort angeboten.
+ * „Standard“ gibt es immer (ganzer Koran); weitere legt der Nutzer im Dialog beim Markieren an.
+ * „Runde abschließen“ zählt mit und leert die Stelle. Gespeichert wird lokal in SharedPreferences (JSON).
  */
 class ReadingProgressStore(
   context: Context,
@@ -22,6 +23,8 @@ class ReadingProgressStore(
     val id: String,
     val name: String,
     val isDefault: Boolean,
+    /** Geltungsbereich: leer = ganzer Koran, sonst nur diese Suren */
+    val suras: Set<Int>,
     /** gemerkte Stelle; ayah 0 = keine Stelle gemerkt */
     val sura: Int,
     val ayah: Int,
@@ -32,9 +35,11 @@ class ReadingProgressStore(
     val completedCount: Int,
   ) {
     val hasPosition: Boolean get() = ayah > 0
+
+    fun appliesTo(sura: Int): Boolean = suras.isEmpty() || sura in suras
   }
 
-  enum class MarkResult { STARTED, UPDATED }
+  enum class MarkResult { STARTED, UPDATED, COMPLETED }
 
   private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -47,18 +52,37 @@ class ReadingProgressStore(
   /** Tracker mit gemerkter Stelle, zuletzt benutzte zuerst (für die Startseite). */
   fun withPosition(): List<Tracker> = load().filter { it.hasPosition }.sortedByDescending { it.updatedAt }
 
-  fun create(name: String, now: Long = System.currentTimeMillis()): Tracker {
+  /** Tracker, die beim Markieren in [sura] angeboten werden. */
+  fun trackersFor(sura: Int): List<Tracker> = trackers().filter { it.appliesTo(sura) }
+
+  fun create(name: String, suras: Set<Int>, now: Long = System.currentTimeMillis()): Tracker {
     val tracker = Tracker(
-      id = "t$now", name = name.trim(), isDefault = false,
+      id = "t$now", name = name.trim(), isDefault = false, suras = suras,
       sura = 0, ayah = 0, page = 0, startedAt = now, updatedAt = now, completedCount = 0,
     )
     save(load() + tracker)
     return tracker
   }
 
-  /** Merkt die Stelle im Tracker [id]. STARTED, wenn der Tracker vorher keine Stelle hatte. */
-  fun mark(id: String, sura: Int, ayah: Int, page: Int, now: Long = System.currentTimeMillis()): Pair<MarkResult, Tracker>? {
+  /**
+   * Merkt die Stelle im Tracker [id]. STARTED, wenn der Tracker vorher keine Stelle hatte.
+   * Hat der Tracker einen Suren-Bereich und ist [isLastAyahOfSura] die letzte Aya der letzten Sure
+   * darin, ist die Runde abgeschlossen (COMPLETED, zählt mit).
+   */
+  fun mark(
+    id: String,
+    sura: Int,
+    ayah: Int,
+    page: Int,
+    isLastAyahOfSura: Boolean,
+    now: Long = System.currentTimeMillis(),
+  ): Pair<MarkResult, Tracker>? {
     val old = load().firstOrNull { it.id == id } ?: return null
+    if (isLastAyahOfSura && old.suras.isNotEmpty() && sura == old.suras.max()) {
+      val done = old.copy(sura = 0, ayah = 0, page = 0, updatedAt = now, completedCount = old.completedCount + 1)
+      replace(done)
+      return MarkResult.COMPLETED to done
+    }
     val updated = old.copy(
       sura = sura, ayah = ayah, page = page, updatedAt = now,
       startedAt = if (old.hasPosition) old.startedAt else now,
@@ -79,6 +103,12 @@ class ReadingProgressStore(
   fun reset(id: String) {
     val old = load().firstOrNull { it.id == id } ?: return
     replace(old.copy(sura = 0, ayah = 0, page = 0))
+  }
+
+  /** Geltungsbereich ändern (leer = ganzer Koran; „Standard“ bleibt immer ganzer Koran). */
+  fun setScope(id: String, suras: Set<Int>) {
+    val old = load().firstOrNull { it.id == id } ?: return
+    if (!old.isDefault) replace(old.copy(suras = suras))
   }
 
   fun rename(id: String, name: String) {
@@ -107,7 +137,7 @@ class ReadingProgressStore(
   }
 
   private fun defaultTracker() = Tracker(
-    id = DEFAULT_ID, name = DEFAULT_NAME, isDefault = true,
+    id = DEFAULT_ID, name = DEFAULT_NAME, isDefault = true, suras = emptySet(),
     sura = 0, ayah = 0, page = 0, startedAt = 0L, updatedAt = 0L, completedCount = 0,
   )
 
@@ -124,7 +154,7 @@ class ReadingProgressStore(
           return@mapNotNull null
         }
         Tracker(
-          id = "t$sura", name = suraName(sura), isDefault = false,
+          id = "t$sura", name = suraName(sura), isDefault = false, suras = setOf(sura),
           sura = if (json.optInt("ayah", 0) > 0) sura else 0,
           ayah = json.optInt("ayah", 0),
           page = json.optInt("page", 0),
@@ -152,6 +182,7 @@ class ReadingProgressStore(
           .put("id", t.id)
           .put("name", t.name)
           .put("default", t.isDefault)
+          .put("suras", JSONArray(t.suras.sorted()))
           .put("sura", t.sura)
           .put("ayah", t.ayah)
           .put("page", t.page)
@@ -163,6 +194,13 @@ class ReadingProgressStore(
     return array.toString()
   }
 
+  /**
+   * Tracker, die 0.3.0 aus 0.2.0 übernommen hat, haben noch keinen Bereich, aber die ID „t<Sure>“:
+   * Sie gelten dann für diese Sure. Neue Tracker haben „t<Zeitstempel>“, also ganzer Koran.
+   */
+  private fun migratedScope(id: String): Set<Int> =
+    id.removePrefix("t").toIntOrNull()?.takeIf { id.startsWith("t") && it in 1..114 }?.let { setOf(it) } ?: emptySet()
+
   private fun parse(raw: String): List<Tracker> = try {
     val array = JSONArray(raw)
     (0 until array.length()).mapNotNull { i ->
@@ -171,6 +209,8 @@ class ReadingProgressStore(
         id = json.optString("id"),
         name = json.optString("name"),
         isDefault = json.optBoolean("default", false),
+        suras = json.optJSONArray("suras")?.let { a -> (0 until a.length()).map { a.optInt(it) }.filter { it in 1..114 }.toSet() }
+          ?: migratedScope(json.optString("id")),
         sura = json.optInt("sura", 0),
         ayah = json.optInt("ayah", 0),
         page = json.optInt("page", 0),
