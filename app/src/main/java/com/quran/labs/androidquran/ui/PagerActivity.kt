@@ -800,63 +800,30 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     }
   }
 
+  // QuranApp: Kein Vollbildmodus mehr – Status- und Navigationsleiste (Softkeys) bleiben immer
+  // sichtbar. Ein-/Ausblenden betrifft nur noch die App-eigenen Leisten (Titel- und Audioleiste).
   private fun setUiVisibilityR(isVisible: Boolean) {
-    if (isVisible) {
-      windowInsetsController.show(
-        WindowInsetsCompat.Type.statusBars() or
-            WindowInsetsCompat.Type.navigationBars()
-      )
-    } else {
-      windowInsetsController.hide(
-        WindowInsetsCompat.Type.statusBars() or
-            WindowInsetsCompat.Type.navigationBars()
-      )
-      windowInsetsController.systemBarsBehavior =
-        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-    }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode) {
-      animateToolBar(isVisible)
-    }
+    windowInsetsController.show(
+      WindowInsetsCompat.Type.statusBars() or
+          WindowInsetsCompat.Type.navigationBars()
+    )
+    animateToolBar(isVisible)
   }
 
   private fun setUiVisibilityKitKat(isVisible: Boolean) {
-    var flags = (View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+    viewPager.systemUiVisibility = (View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
-    if (!isVisible) {
-      flags = flags or (View.SYSTEM_UI_FLAG_LOW_PROFILE
-          or View.SYSTEM_UI_FLAG_FULLSCREEN
-          or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-          or View.SYSTEM_UI_FLAG_IMMERSIVE)
-    }
-    viewPager.systemUiVisibility = flags
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode) {
-      animateToolBar(isVisible)
-    }
+    animateToolBar(isVisible)
   }
 
   private fun setUiVisibilityListener() {
+    // QuranApp: Die Systemleisten werden nie ausgeblendet, also folgt die Titelleiste ihnen nicht
+    // mehr. Der Listener bleibt (ohne Wirkung) gesetzt, damit die Insets wie bisher behandelt werden.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
-        val isStatusBarVisible = insets.isVisible(WindowInsetsCompat.Type.statusBars())
-        // on devices with "hide full screen indicator" or "hide the bottom bar,"
-        // this always returns false, which causes the touches to not work.
-        val isNavigationBarVisible = insets.isVisible(WindowInsetsCompat.Type.navigationBars())
-
-        // as a fix for the aforementioned point, make either one's visibility suggest
-        // visibility (instead of requiring both to agree).
-        val isVisible = isStatusBarVisible || isNavigationBarVisible
-
-        animateToolBar(isVisible)
-        insets
-      }
+      ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets -> insets }
     } else {
-      viewPager.setOnSystemUiVisibilityChangeListener { flags: Int ->
-        val visible = (flags and View.SYSTEM_UI_FLAG_FULLSCREEN) == 0
-        animateToolBar(visible)
-      }
+      viewPager.setOnSystemUiVisibilityChangeListener(null)
     }
   }
 
