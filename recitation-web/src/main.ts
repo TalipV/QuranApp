@@ -170,8 +170,8 @@ async function init(): Promise<void> {
     post({ type: "loading" });
     const [model, reference] = await Promise.all([
       loadBuffer("model.onnx"),
-      fetch("ref-v2.json").then((r) => {
-        if (!r.ok) throw new Error(`ref-v2.json: HTTP ${r.status}`);
+      fetch("reference.json").then((r) => {
+        if (!r.ok) throw new Error(`reference.json: HTTP ${r.status}`);
         return r.json() as Promise<ReferenceAsset>;
       }),
     ]);

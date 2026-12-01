@@ -29,7 +29,7 @@ await copyFile(
 );
 
 // Modell (Stufe aus src/model.json) von tilawa.dev, geprüft gegen die sha256 der Tilawa-Registry
-const { MODEL_REGISTRY, DEFAULTS } = await import("@tilawa/core");
+const { MODEL_REGISTRY, DEFAULTS, REFERENCES } = await import("@tilawa/core");
 const { tier: tierName } = JSON.parse(await readFile(join(here, "src", "model.json"), "utf8"));
 const tier = MODEL_REGISTRY.tiers.find((t) => t.tier === tierName);
 if (!tier) throw new Error(`Unbekannte Modellstufe: ${tierName}`);
@@ -48,10 +48,18 @@ if (!(await valid())) {
 }
 await copyFile(cached, join(out, "model.onnx"));
 
-// Quran-Referenz liegt im npm-Paket
-await copyFile(join(here, "node_modules", "@tilawa", "core", "assets", "ref-v2.json"), join(out, "ref-v2.json"));
+// Quran-Referenz passend zum Modell (Inventar aus dem Modell-Manifest) liegt im npm-Paket;
+// sie wird als reference.json abgelegt, damit main.ts/smoke.ts nichts über Versionen wissen müssen.
+const reference = REFERENCES[tier.manifest.inventory];
+if (!reference) throw new Error(`Keine Referenz für Inventar ${tier.manifest.inventory}`);
+const refBytes = await readFile(join(here, "node_modules", "@tilawa", "core", "assets", reference.path.split("/").pop()));
+if (createHash("sha256").update(refBytes).digest("hex") !== reference.sha256) {
+  throw new Error(`${reference.version}: sha256 stimmt nicht`);
+}
+await writeFile(join(out, "reference.json"), refBytes);
+console.log(`Modell ${tier.id}@${tier.version}, Referenz ${reference.version}`);
 
-// Reste der 0.x-Version entfernen
-for (const old of ["corpus.json", "quran.json"]) await rm(join(out, old), { force: true });
+// Reste älterer Versionen entfernen
+for (const old of ["corpus.json", "quran.json", "ref-v2.json"]) await rm(join(out, old), { force: true });
 
 console.log(`Fertig: ${out}`);

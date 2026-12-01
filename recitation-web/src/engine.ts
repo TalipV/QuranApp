@@ -65,6 +65,14 @@ export const SESSION_POLICY: SessionPolicy = { confirm: { after: "next-word" } }
 const MIN_LOCK_CONFIDENCE = 0.5;
 
 /**
+ * Tilawa 2.x bleibt „ambiguous“, solange eine ähnliche Stelle denkbar ist (z. B. 1:2 und 6:1
+ * beginnen beide mit „al-ḥamdu li-llāh“), auch wenn der beste Treffer klar vorne liegt.
+ * Dann zählt er wie „locked“: ab dieser Sicherheit und mit höchstens dieser Konkurrenz.
+ */
+const AMBIGUOUS_ACCEPT_CONFIDENCE = 0.8;
+const AMBIGUOUS_MAX_RIVAL = 0.3;
+
+/**
  * Eine neu erkannte Stelle zählt erst, wenn die Rezitation dort so viele Wörter fortlaufend
  * weitergeht. Grund: Einleitungen wie „aʿūḏu bi-llāhi …“ (passt zu 2:67) oder die Basmala
  * (passt zu 1:1, 27:30) werden sonst als Quranstelle genommen. Die eigentliche Rezitation geht
@@ -176,7 +184,11 @@ export class EventTranslator {
   private position(e: PositionEvent): BridgeEvent[] {
     const best = e.observed[0];
     if (!best) return [];
-    const continues = e.state === "locked" && this.inPassage(best.word) && this.isContinuation(best.word);
+    const rival = e.observed.slice(1).find((c) => !this.passage || this.inPassage(c.word));
+    const clearLead = e.state === "ambiguous" && best.confidence >= AMBIGUOUS_ACCEPT_CONFIDENCE &&
+      (rival?.confidence ?? 0) <= AMBIGUOUS_MAX_RIVAL;
+    const locked = e.state === "locked" || clearLead;
+    const continues = locked && this.inPassage(best.word) && this.isContinuation(best.word);
     const out: BridgeEvent[] = [];
     // Einleitung (aʿūḏu / Basmala): nichts vermuten, nur melden und auf die Rezitation warten
     if (this.current === null) {
@@ -184,7 +196,7 @@ export class EventTranslator {
       if (intro && !this.inIntro) out.push({ type: "intro" });
       this.inIntro = intro;
     }
-    if (!continues && (e.state !== "locked" || best.confidence < MIN_LOCK_CONFIDENCE || !this.inPassage(best.word))) {
+    if (!continues && (!locked || best.confidence < MIN_LOCK_CONFIDENCE || !this.inPassage(best.word))) {
       if (this.current === null && !this.inIntro && (e.state === "acquiring" || e.state === "ambiguous")) {
         const candidates = e.observed.filter((c) => this.inPassage(c.word) && !isIntro(c.word));
         if (candidates.length > 0) {

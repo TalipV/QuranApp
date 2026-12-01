@@ -23,7 +23,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const assets = join(here, "..", "..", "app", "src", "main", "assets", "recitation");
 
 const model = new Uint8Array(readFileSync(join(assets, "model.onnx")));
-const reference = JSON.parse(readFileSync(join(assets, "ref-v2.json"), "utf8")) as ReferenceAsset;
+const reference = JSON.parse(readFileSync(join(assets, "reference.json"), "utf8")) as ReferenceAsset;
 const words = new QuranWords(reference);
 
 let failures = 0;
