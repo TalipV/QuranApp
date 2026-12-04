@@ -19,15 +19,20 @@ Gleiches Schema wie im Repository TalipV/PrayerTimeEngine:
 - **`versionCode`** wird nicht von Hand gepflegt. Das CI setzt ihn auf `4000 + github.run_number`,
   sodass jeder Build hochzählt und als Update installiert. Der Abstand 4000 hält ihn über dem
   `3650` der früheren Builds. Die `3650` in `build.gradle.kts` gilt nur für lokale Builds und bleibt so.
-- **Die Version erhöht Claude.** Sobald eine Änderung an der App auf `main` landet, `versionName`
-  im selben Commit erhöhen, einmal pro Push, auf der höchsten Stufe, die eine der gepushten
-  Änderungen braucht:
-  - **PATCH** (`0.3.1` → `0.3.2`): Fehlerbehebungen, Text- oder Übersetzungskorrekturen, kleine UI-Verbesserungen.
+- **Die Version erhöht Claude.** **Jede** Änderung an etwas, das in die APK kommt, erhöht `versionName`,
+  mindestens die Stelle ganz rechts (PATCH). Das gilt ausnahmslos, auch für reines Refactoring ohne
+  Verhaltensänderung oder Kleinigkeiten wie `""` → `String.Empty`. Dazu zählen Kotlin/Java-Code,
+  Ressourcen (Layouts, Texte, Grafiken), `recitation-web/` (Bundle, Modell, Referenz) und
+  Build-Einstellungen der App. Erhöht wird im selben Commit, einmal pro Push, auf der höchsten Stufe,
+  die eine der gepushten Änderungen braucht:
+  - **PATCH** (`0.3.1` → `0.3.2`): alles, was nicht MINOR oder MAJOR ist (Fehlerbehebungen, Text- oder
+    Übersetzungskorrekturen, kleine UI-Verbesserungen, Refactoring, Aufräumen).
   - **MINOR** (`0.3.2` → `0.4.0`): neue Funktionen, spürbar geändertes Verhalten (auch der Erkennung),
     und Änderungen, die gespeicherte Daten oder Einstellungen brechen.
   - **MAJOR**: nur auf Wunsch des Inhabers.
-  - **Keine Erhöhung**: Änderungen, die nicht in der App ankommen (Tests, Doku, CI, Refactoring ohne Verhaltensänderung).
-- **Im Zweifel** (PATCH oder MINOR, erhöhen oder nicht) vor dem Commit den Inhaber fragen.
+  - **Keine Erhöhung** nur, wenn nichts davon in die APK kommt: reine Doku (`*.md`), CI-Workflows,
+    Smoke-Test (`recitation-web/src/smoke.ts`), Testprojekte.
+- **Im Zweifel** zwischen PATCH und MINOR den Inhaber fragen. Im Zweifel, ob überhaupt erhöht wird: erhöhen.
 - Die neue Version im Commit-Text nennen (z. B. `Version 0.4.0.`).
 
 ## APK und Release
