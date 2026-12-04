@@ -27,7 +27,8 @@ import java.net.URL
  *   (GitHub erlaubt ohne Anmeldung 60 Anfragen pro Stunde und IP).
  * - Fehler (offline, HTTP ≠ 200, Release ohne Assets) werden nur geloggt.
  * - Die gefundene Version wird gespeichert; beim nächsten Start erscheint der Dialog sofort.
- * - Der Dialog ist nicht abbrechbar; „3 Stunden stumm“ schließt ihn für 3 Stunden.
+ * - Der Dialog ist nicht abbrechbar; „Version überspringen“ schließt ihn, bis eine noch neuere
+ *   Version erscheint.
  */
 object UpdateChecker {
 
@@ -39,12 +40,11 @@ object UpdateChecker {
 
   private const val TIMEOUT_MS = 15_000
   private const val CHECK_INTERVAL_MS = 5 * 60 * 1000L
-  private const val MUTE_MS = 3 * 60 * 60 * 1000L
 
   private const val PREFS = "quranapp_update"
   private const val KEY_LAST_CHECK = "lastCheckAt"
   private const val KEY_FOUND_VERSION = "foundVersion"
-  private const val KEY_MUTE_UNTIL = "muteUntil"
+  private const val KEY_SKIPPED_VERSION = "skippedVersion"
 
   private val VERSION_REGEX = Regex("""\d+(?:\.\d+)+""")
 
@@ -117,24 +117,23 @@ object UpdateChecker {
     val installed = BuildConfig.VERSION_NAME
     if (compareVersions(found, installed) <= 0) return
 
-    val now = System.currentTimeMillis()
-    val muteUntil = prefs.getLong(KEY_MUTE_UNTIL, 0L)
-    // Stummende mehr als 3 h in der Zukunft = Uhr wurde verstellt → gilt nicht
-    if (muteUntil > now && muteUntil - now <= MUTE_MS) return
+    // übersprungene Version (und ältere): nicht mehr melden, erst wieder bei einer neueren
+    val skipped = prefs.getString(KEY_SKIPPED_VERSION, null)
+    if (skipped != null && compareVersions(found, skipped) <= 0) return
 
     val shown = AlertDialog.Builder(activity)
       .setTitle(R.string.quranapp_update_title)
       .setMessage(activity.getString(R.string.quranapp_update_message, installed, found))
       .setCancelable(false)
       .setPositiveButton(R.string.quranapp_update_open, null)
-      .setNegativeButton(R.string.quranapp_update_mute, null)
+      .setNegativeButton(R.string.quranapp_update_skip, null)
       .create()
     shown.setCanceledOnTouchOutside(false)
     shown.show()
     // eigene Listener, damit „Downloadseite öffnen“ den Dialog nicht schließt
     shown.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { openDownloadPage(activity) }
     shown.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
-      prefs.edit().putLong(KEY_MUTE_UNTIL, System.currentTimeMillis() + MUTE_MS).apply()
+      prefs.edit().putString(KEY_SKIPPED_VERSION, found).remove("muteUntil").apply()
       shown.dismiss()
     }
     dialog = shown

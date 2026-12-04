@@ -4,5 +4,5 @@
   <string name="quranapp_update_title">Update available</string>
   <string name="quranapp_update_message">Installed: %1$s\nNew: %2$s</string>
   <string name="quranapp_update_open">Open download page</string>
-  <string name="quranapp_update_mute">Mute for 3 hours</string>
+  <string name="quranapp_update_skip">Skip this version</string>
 </resources>
