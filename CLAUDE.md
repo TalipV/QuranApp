@@ -35,6 +35,8 @@ Gleiches Schema wie im Repository TalipV/PrayerTimeEngine:
 - Dateiname: `QuranApp-<versionName>.apk` (z. B. `QuranApp-0.1.0.apk`).
 - Release-Titel: `<versionName> (Build <Nummer>, <Datum Uhrzeit MEZ/MESZ>)`.
 - Das Release `latest` wird bei jedem Build neu angelegt (als Vorabversion markiert).
+- Der Update-Check der App (`UpdateChecker.kt`) liest die Version aus diesem Release-Titel. Der Titel muss deshalb
+  immer mit `<versionName>` beginnen, und das Release braucht die APK als Asset.
 
 ## Rezitationserkennung
 

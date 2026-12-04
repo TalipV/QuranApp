@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- QuranApp: Update-Check (UpdateChecker) -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+  <string name="quranapp_update_title">Update available</string>
+  <string name="quranapp_update_message">Installed: %1$s\nNew: %2$s</string>
+  <string name="quranapp_update_open">Open download page</string>
+  <string name="quranapp_update_mute">Mute for 3 hours</string>
+</resources>

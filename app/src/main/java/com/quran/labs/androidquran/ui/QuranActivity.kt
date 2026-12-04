@@ -44,6 +44,7 @@ import com.quran.labs.androidquran.R
 import com.quran.labs.androidquran.data.QuranDisplayData
 import com.quran.labs.androidquran.quranapp.ReadingProgressHomeSection
 import com.quran.labs.androidquran.quranapp.ReadingProgressStore
+import com.quran.labs.androidquran.quranapp.UpdateChecker
 import com.quran.labs.androidquran.SearchActivity
 import com.quran.labs.androidquran.ShortcutsActivity
 import com.quran.labs.androidquran.data.Constants
@@ -258,6 +259,7 @@ class QuranActivity : AppCompatActivity(),
   public override fun onResume() {
     super.onResume()
     readingProgressSection?.render()
+    UpdateChecker.onMainScreenResumed(this)
     val isRtl = isRtl()
     if (isRtl != this.isRtl) {
       val i = intent
