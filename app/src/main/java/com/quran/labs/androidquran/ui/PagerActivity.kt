@@ -590,6 +590,24 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     audioStatusBar.visibility = View.VISIBLE
     toggleActionBarVisibility(true)
 
+    // QuranApp: Da die Leisten immer sichtbar sind, liegt die Seite zwischen Titel- und Audioleiste
+    // statt darunter (sonst wären oben und unten Zeilen dauerhaft verdeckt).
+    val keepPageBetweenBars = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+      viewPager.post {
+        val top = toolBarArea.bottom.coerceAtLeast(0)
+        val bottom = if (audioStatusBar.visibility == View.VISIBLE) {
+          (viewPager.height - audioStatusBar.top).coerceAtLeast(0)
+        } else {
+          0
+        }
+        if (viewPager.paddingTop != top || viewPager.paddingBottom != bottom) {
+          viewPager.setPadding(viewPager.paddingLeft, top, viewPager.paddingRight, bottom)
+        }
+      }
+    }
+    toolBarArea.addOnLayoutChangeListener(keepPageBetweenBars)
+    audioStatusBar.addOnLayoutChangeListener(keepPageBetweenBars)
+
     if (shouldAdjustPageNumber) {
       // when going from two page per screen to one or vice versa, we adjust the page number,
       // such that the first page is always selected.
@@ -1379,16 +1397,11 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   fun toggleActionBar() {
-    if (isActionBarHidden) {
-      setUiVisibility(true)
-
-      isActionBarHidden = false
-    } else {
-      handler.removeMessages(MSG_HIDE_ACTIONBAR)
-      setUiVisibility(false)
-
-      isActionBarHidden = true
-    }
+    // QuranApp: Titel- und Audioleiste bleiben immer sichtbar – weder Antippen noch automatisches
+    // Ausblenden (MSG_HIDE_ACTIONBAR, Aya-Auswahl, Wiedergabe) blendet sie aus.
+    handler.removeMessages(MSG_HIDE_ACTIONBAR)
+    setUiVisibility(true)
+    isActionBarHidden = false
   }
 
   private fun ensurePage(sura: Int, ayah: Int) {
