@@ -10,7 +10,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -108,18 +107,7 @@ class JuzListFragment : Fragment() {
   }
 
   override fun onResume() {
-    val activity = requireActivity()
-    if (activity is QuranActivity) {
-      viewLifecycleOwner.lifecycleScope.launch {
-        val recentPage = activity.latestPage()
-        if (recentPage != Constants.NO_PAGE) {
-          val juz = quranInfo.getJuzFromPage(recentPage)
-          val position = (juz - 1) * 9
-          recyclerView?.scrollToPosition(position)
-        }
-      }
-    }
-
+    // QuranApp: kein automatischer Sprung zum Juz der zuletzt gelesenen Seite mehr (Liste beginnt oben)
     if (QuranUtils.isRtl()) {
       updateScrollBarPositionHoneycomb()
     }

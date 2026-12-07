@@ -118,13 +118,8 @@ class SuraListFragment : Fragment(), QuranTouchListener {
       viewLifecycleOwner.lifecycleScope.launch {
         readingBookmarks = placedReadingBookmarks(readingBookmarksDao.readingBookmarks())
         updateSuraList()
-        val recentPage = activity.latestPage()
-        if (recentPage != Constants.NO_PAGE) {
-          val sura = quranDisplayData.safelyGetSuraOnPage(recentPage)
-          val juz = quranInfo.getJuzFromPage(recentPage)
-          val position = sura + juz - 1 + readingBookmarkOffset()
-          recyclerView.scrollToPosition(position)
-        }
+        // QuranApp: kein automatischer Sprung zur Sure der zuletzt gelesenen Seite mehr – die Liste
+        // beginnt oben; weiterlesen geht über die Tracker-Karten auf der Startseite.
       }
 
       if (QuranUtils.isRtl()) {
