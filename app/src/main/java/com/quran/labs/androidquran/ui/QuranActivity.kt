@@ -35,6 +35,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.viewpager.widget.ViewPager
 import com.quran.data.dao.RecentPagesDao
 import com.quran.data.model.Page
+import com.quran.data.core.QuranInfo
 import com.quran.data.model.SuraAyah
 import com.quran.labs.androidquran.AboutUsActivity
 import com.quran.labs.androidquran.HelpActivity
@@ -148,6 +149,8 @@ class QuranActivity : AppCompatActivity(),
   lateinit var tilawaAyahFinder: TilawaAyahFinder
   @Inject
   lateinit var quranDisplayData: QuranDisplayData
+  @Inject
+  lateinit var quranInfo: QuranInfo
 
   // QuranApp: Karten „Weiterlesen“ für laufende Rezitationen
   private var readingProgressSection: ReadingProgressHomeSection? = null
@@ -201,6 +204,7 @@ class QuranActivity : AppCompatActivity(),
       container = findViewById(R.id.reading_progress_list),
       store = ReadingProgressStore(this, suraName),
       suraName = suraName,
+      pageOf = { sura, ayah -> quranInfo.getPageFromSuraAyah(sura, ayah) },
       open = { ayah -> quranNavigator.jumpTo(ayah) },
     )
 

@@ -16,6 +16,13 @@
   <string name="quranapp_tracker_more">Mehr</string>
   <string name="quranapp_tracker_delete">Tracker löschen</string>
   <string name="quranapp_tracker_edit">Bearbeiten</string>
+  <string name="quranapp_tracker_header">Tracker</string>
+  <string name="quranapp_tracker_header_count">%1$d Tracker</string>
+  <string name="quranapp_tracker_header_details">%1$d Tracker · zuletzt: %2$s</string>
+  <string name="quranapp_tracker_no_position">Noch keine Stelle gemerkt</string>
+  <string name="quranapp_tracker_close">Schließen</string>
+  <string name="quranapp_tracker_reset_start">Auf Anfang der Sure setzen</string>
+  <string name="quranapp_tracker_reset_start_done">„%1$s“: zurück auf %2$s</string>
   <string name="quranapp_tracker_name_missing">Bitte einen Namen eingeben</string>
   <string name="quranapp_tracker_scope_all">Ganzer Koran</string>
   <string name="quranapp_tracker_scope_suras">Nur bestimmte Suren</string>

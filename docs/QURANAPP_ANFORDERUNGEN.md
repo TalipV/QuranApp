@@ -97,6 +97,8 @@ Offen bleibt: Ayat, die selbst über einen Seitenumbruch gehen, blättern erst m
 | L1 | Eine Sure (z. B. Al-Kahf) entspannt in mehreren Etappen lesen: Stelle markieren, beim nächsten Öffnen der App sofort dorthin. | 🧪 |
 | L2 | **Benannte Tracker:** Beim Markieren fragt die App, in welchem Tracker gemerkt wird. Anfangs gibt es nur „Standard“, über „＋“ lassen sich neue anlegen (z. B. „Suratul Kahf“, „Runde mit Freunden“, „Private Khatma“). | 🧪 |
 | L3 | **Geltungsbereich je Tracker:** ganzer Koran oder nur bestimmte Suren. Ein Tracker für bestimmte Suren erscheint beim Markieren nur in diesen Suren (z. B. ein „Suratul Kahf“-Tracker nicht in Al-Baqara). | 🧪 |
+| L4 | **Startseite kompakt:** Statt einer Karte je Tracker nur eine Zeile „Tracker“ (Anzahl, zuletzt benutzte Stelle); Antippen öffnet ein Pop-up mit allen Trackern (antippen = zur Stelle springen, „⋮“ = Menü). | 🧪 |
+| L5 | **Auf Anfang der Sure setzen:** Bei Trackern mit Suren-Bereich setzt ein Menüpunkt die Stelle mit einem Druck auf Aya 1 der (ersten) Sure im Bereich. | 🧪 |
 
 **Umsetzung (Stand 0.5.0):**
 - *Markieren:* Im Leser lange auf eine Aya tippen, in der Aya-Leiste das Fähnchen wählen. Der Dialog „Fortschritt merken in …“
@@ -104,8 +106,10 @@ Offen bleibt: Ayat, die selbst über einen Seitenumbruch gehen, blättern erst m
 - *Anlegen / Bearbeiten (ein Dialog):* Namensfeld, direkt darunter „Ganzer Koran“ / „Nur bestimmte Suren“ und die Liste aller
   114 Suren zum Ankreuzen. Die Liste ist nur bei „Nur bestimmte Suren“ bedienbar, sonst ausgegraut. Beim Umschalten wird die
   aktuelle Sure vorgewählt. OK geht nur mit Namen. „Standard“ gilt immer für den ganzen Koran (Bereich nicht änderbar).
-- *Startseite:* Je Tracker mit gemerkter Stelle eine Karte, z. B. „Runde mit Freunden – Al-Baqara, Aya 142 · Seite 22 · vor 3 Tagen“.
-  Antippen springt zur Aya (hervorgehoben). „⋮“: **Bearbeiten** (Name, Geltungsbereich) und **Tracker löschen** (nicht bei „Standard“).
+- *Startseite (seit 0.11.0):* eine Zeile „Tracker“ mit Anzahl und zuletzt benutzter Stelle. Antippen öffnet ein Pop-up mit allen
+  Trackern (mit Stelle zuerst, z. B. „Runde mit Freunden – Al-Baqara, Aya 142 · Seite 22 · vor 3 Tagen“). Antippen springt zur Aya
+  (hervorgehoben). „⋮“: **Bearbeiten** (Name, Geltungsbereich), **Auf Anfang der Sure setzen** (nur mit Suren-Bereich) und
+  **Tracker löschen** (nicht bei „Standard“).
 - *Runden:* Bei Trackern mit Suren-Bereich schließt das Markieren der letzten Aya der letzten Sure im Bereich die Runde ab
   (zählt mit, „bisher n× abgeschlossen“). „Runde abschließen“ und „Stelle zurücksetzen“ im Menü wurden auf Wunsch entfernt (0.5.0).
 - *Übernahme aus 0.2.0:* Die damals je Sure gemerkten Rezitationen werden einmalig zu Trackern mit dem Namen der Sure
