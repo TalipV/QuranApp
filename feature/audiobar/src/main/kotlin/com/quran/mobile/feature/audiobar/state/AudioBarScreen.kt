@@ -137,6 +137,7 @@ internal sealed class AudioBarUiEvent(val audioBarEvent: AudioBarEvent) {
     data object ToggleCorrection : RecitationModeEvent(AudioBarEvent.RecitationLongPress)
     data object ToggleHideAyahs : RecitationModeEvent(AudioBarEvent.HideVerses)
     data object ExitMode : RecitationModeEvent(AudioBarEvent.ToggleRecitationMode)
+    data object OpenSettings : RecitationModeEvent(AudioBarEvent.RecitationSettings)
   }
 
   sealed class RecitationStoppedEvent(event: AudioBarEvent) : AudioBarUiEvent(event) {

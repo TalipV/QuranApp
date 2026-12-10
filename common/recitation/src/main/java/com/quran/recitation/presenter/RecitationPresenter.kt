@@ -16,4 +16,7 @@ interface RecitationPresenter : Presenter<Activity> {
   fun startOrStopRecitation(startAyah: () -> SuraAyah, showModeSelection: Boolean = false)
   fun endSession()
 
+  /** QuranApp: Einstellungen der Erkennung anzeigen (Knopf in der Rezitationsleiste). */
+  fun showSettings() {}
+
 }

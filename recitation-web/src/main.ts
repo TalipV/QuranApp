@@ -10,7 +10,22 @@
 import * as ort from "onnxruntime-web/wasm";
 import { SessionEndedError, type Engine, type ReferenceAsset, type TilawaSession } from "@tilawa/core";
 import phrases from "@tilawa/core/assets/phrases-v1.json";
-import { EventTranslator, QuranWords, SESSION_POLICY, buildEngine, type BridgeEvent, type Passage } from "./engine";
+import {
+  DEFAULT_TIER,
+  EventTranslator,
+  MEMORIZATION_CLASSES,
+  MODEL_TIERS,
+  QuranWords,
+  buildEngine,
+  sessionPolicy,
+  type BridgeEvent,
+  type Passage,
+  type TierName,
+} from "./engine";
+
+/** Modellstufe aus der Seiten-URL (?tier=lite|full); die App lädt die Seite für einen Wechsel neu. */
+const requestedTier = new URLSearchParams(location.search).get("tier") as TierName | null;
+const TIER: TierName = requestedTier && MODEL_TIERS.includes(requestedTier) ? requestedTier : DEFAULT_TIER;
 
 interface TilawaHostBridge {
   postMessage(json: string): void;
@@ -79,6 +94,10 @@ interface BridgeConfig {
   autoContinue?: boolean;
   strictOmissions?: boolean;
   relocate?: boolean;
+  /** Gemeldete Gedächtnisfehler (Standard: alle) */
+  memorization?: string[];
+  /** Aussprache-/Tajwīd-Klassen; leer oder fehlend = Aussprache-Modus aus (nur im Korrekturmodus) */
+  pronunciation?: string[];
 }
 
 let engine: Engine | null = null;
@@ -119,9 +138,9 @@ function startSession(config: BridgeConfig): void {
     ? { surah: expected.surah, fromAyah: expected.ayah, toAyah: Math.max(expected.ayah, expected.ayahEnd ?? expected.ayah) }
     : null;
   const next = passage
-    ? engine.startMemorization(passage, SESSION_POLICY)
-    : engine.startFreeRecitation(SESSION_POLICY);
-  const translator = new EventTranslator(quran, correction, passage);
+    ? engine.startMemorization(passage, sessionPolicy(config.pronunciation ?? []))
+    : engine.startFreeRecitation(sessionPolicy());
+  const translator = new EventTranslator(quran, correction, passage, config.memorization ?? MEMORIZATION_CLASSES);
   next.subscribe((e) => forward(translator.translate(e)));
   session = next;
 }
@@ -169,7 +188,7 @@ async function init(): Promise<void> {
     };
     post({ type: "loading" });
     const [model, reference] = await Promise.all([
-      loadBuffer("model.onnx"),
+      loadBuffer(`model-${TIER}.onnx`),
       fetch("reference.json").then((r) => {
         if (!r.ok) throw new Error(`reference.json: HTTP ${r.status}`);
         return r.json() as Promise<ReferenceAsset>;
@@ -177,6 +196,7 @@ async function init(): Promise<void> {
     ]);
     post({ type: "loading", stage: "init", percent: -1 });
     engine = await buildEngine({
+      tier: TIER,
       ort: ort as never,
       backendName: "onnxruntime-web/wasm",
       sessionOptions: { executionProviders: ["wasm"] },
@@ -185,7 +205,7 @@ async function init(): Promise<void> {
       phrases,
     });
     quran = new QuranWords(reference);
-    post({ type: "ready" });
+    post({ type: "ready", tier: TIER });
     const config = pendingConfig;
     pendingConfig = null;
     if (config) startSession(config);

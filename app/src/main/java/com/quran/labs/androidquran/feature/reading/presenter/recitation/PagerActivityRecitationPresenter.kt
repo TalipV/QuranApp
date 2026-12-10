@@ -169,6 +169,10 @@ class PagerActivityRecitationPresenter @Inject constructor(
     recitationModePresenter.toggleMode()
   }
 
+  override fun onRecitationSettingsPressed() {
+    recitationPresenter.showSettings()
+  }
+
   override fun onHideVersesPressed() {
     recitationSettings.toggleAyahVisibility()
   }

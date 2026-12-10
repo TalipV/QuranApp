@@ -27,4 +27,35 @@
   <string name="tilawa_finder_intro">Aʿūḏu / Basmala erkannt – rezitiere weiter …</string>
   <string name="tilawa_finder_found">Gefunden: %1$d:%2$d</string>
   <string name="tilawa_cancel">Abbrechen</string>
+  <!-- Einstellungen der Erkennung (TilawaSettingsDialog) -->
+  <string name="tilawa_settings_title">Einstellungen der Erkennung</string>
+  <string name="tilawa_settings_model">Modell</string>
+  <string name="tilawa_settings_model_lite">Lite – schneller (25 MB)</string>
+  <string name="tilawa_settings_model_full">Full – genauer (68 MB)</string>
+  <string name="tilawa_settings_model_note">Ein Wechsel lädt das Modell neu (einige Sekunden).</string>
+  <string name="tilawa_settings_mode">Modus</string>
+  <string name="tilawa_settings_mode_correction">Korrekturmodus (Fehler melden)</string>
+  <string name="tilawa_settings_mode_tracking">Nur mitlesen</string>
+  <string name="tilawa_settings_memorization">Gedächtnisfehler melden</string>
+  <string name="tilawa_settings_pronunciation">Aussprache &amp; Tajwīd</string>
+  <string name="tilawa_settings_pronunciation_on">Aussprache-Modus einschalten</string>
+  <string name="tilawa_settings_pronunciation_note">Prüft die gewählten Regeln zusätzlich zu den Gedächtnisfehlern (nur im Korrekturmodus).</string>
+  <string name="tilawa_settings_save">Speichern</string>
+  <string name="tilawa_settings_saved">Gespeichert – gilt ab dem nächsten Start des Mikrofons</string>
+  <string name="tilawa_settings_reloading">Gespeichert – Modell wird neu geladen</string>
+  <!-- Aussprache-Klassen (Tilawa-Aussprache-Modus) -->
+  <string name="tilawa_pron_short_vowel">Vokal (Ḥaraka)</string>
+  <string name="tilawa_pron_missing_shadda">Shadda fehlt</string>
+  <string name="tilawa_pron_madd">Madd zu kurz</string>
+  <string name="tilawa_pron_ghunna">Ghunna</string>
+  <string name="tilawa_pron_qalqalah">Qalqala</string>
+  <string name="tilawa_pron_tafkheem">Tafkhīm (schwere Aussprache)</string>
+  <string name="tilawa_pron_h_ha">Konsonant ح / ه</string>
+  <string name="tilawa_pron_ain_hamza">Konsonant ع / ء</string>
+  <string name="tilawa_pron_sad_sin">Konsonant ص / س</string>
+  <string name="tilawa_pron_dad_dal">Konsonant ض / د</string>
+  <string name="tilawa_pron_ta_ta">Konsonant ط / ت</string>
+  <string name="tilawa_pron_qaf_kaf">Konsonant ق / ك</string>
+  <string name="tilawa_pron_dhal_zay">Konsonant ذ / ز</string>
+  <string name="tilawa_pron_tha_sin">Konsonant ث / س</string>
 </resources>

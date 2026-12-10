@@ -12,4 +12,7 @@ interface AudioBarRecitationListener {
 
   /** QuranApp: Rezitationsmodus ein-/ausschalten (unten rechts in der Audioleiste) */
   fun onRecitationModeToggled()
+
+  /** QuranApp: Einstellungen der Erkennung (Knopf in der Rezitationsleiste) */
+  fun onRecitationSettingsPressed()
 }

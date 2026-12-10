@@ -25,19 +25,23 @@ import {
 
 import modelConfig from "./model.json";
 
-/**
- * `lite` (25 MB) ist für Handys ohne WebGPU gedacht und deutlich schneller als `full` (68 MB).
- * Steht in src/model.json, damit build.mjs dasselbe Modell herunterlädt.
- */
-export const MODEL_TIER = modelConfig.tier as "lite" | "full";
+export type TierName = "lite" | "full";
 
-export function modelTier(): ModelTier {
-  const tier = MODEL_REGISTRY.tiers.find((t) => t.tier === MODEL_TIER);
-  if (!tier) throw new Error(`Tilawa-Modell „${MODEL_TIER}“ fehlt in der Registry`);
+/**
+ * Mitgelieferte Modellstufen (src/model.json, von build.mjs als model-<stufe>.onnx abgelegt).
+ * `lite` (25 MB) ist schneller, `full` (68 MB) etwas genauer; die App lässt wählen.
+ */
+export const MODEL_TIERS = modelConfig.tiers as TierName[];
+export const DEFAULT_TIER = modelConfig.default as TierName;
+
+export function modelTier(name: TierName): ModelTier {
+  const tier = MODEL_REGISTRY.tiers.find((t) => t.tier === name);
+  if (!tier) throw new Error(`Tilawa-Modell „${name}“ fehlt in der Registry`);
   return tier;
 }
 
 export interface EngineInput {
+  tier: TierName;
   ort: OrtModule;
   /** Nur zur Anzeige, z. B. "onnxruntime-web/wasm" */
   backendName: string;
@@ -48,7 +52,7 @@ export interface EngineInput {
 }
 
 export async function buildEngine(input: EngineInput): Promise<Engine> {
-  const tier = modelTier();
+  const tier = modelTier(input.tier);
   const backend = await ortBackend(input.ort, input.model, input.backendName, input.sessionOptions);
   return createEngine({
     reference: loadReferenceIndex(input.reference),
@@ -60,6 +64,24 @@ export async function buildEngine(input: EngineInput): Promise<Engine> {
 
 /** Fehler werden bestätigt, sobald das nächste Wort beginnt (Standard wäre 2,5 s später). */
 export const SESSION_POLICY: SessionPolicy = { confirm: { after: "next-word" } };
+
+/** Gedächtnisfehler, die die Engine erkennt (filtert die Brücke nach Einstellung). */
+export const MEMORIZATION_CLASSES = ["wrong_word", "omitted_word", "added_word", "skipped_passage"] as const;
+
+/** Aussprache-/Tajwīd-Klassen des Aussprache-Modus (Tilawa 2.2+, v3-Modelle). */
+export const PRONUNCIATION_CLASSES = [
+  "short_vowel", "missing_shadda", "madd_natural", "ghunna", "qalqalah", "tafkheem",
+  "consonant_h_ha", "consonant_ain_hamza", "consonant_sad_sin", "consonant_dad_dal",
+  "consonant_ta_ta", "consonant_qaf_kaf", "consonant_dhal_zay", "consonant_tha_sin",
+] as const;
+export type PronunciationClass = (typeof PRONUNCIATION_CLASSES)[number];
+
+/** Richtlinie der Sitzung: mit gewählten Aussprache-Klassen (leer = Aussprache-Modus aus). */
+export function sessionPolicy(pronunciation: readonly string[] = []): SessionPolicy {
+  const classes = pronunciation.filter((c): c is PronunciationClass =>
+    (PRONUNCIATION_CLASSES as readonly string[]).includes(c));
+  return classes.length > 0 ? { ...SESSION_POLICY, pronunciation: { classes } } : SESSION_POLICY;
+}
 
 /** Unter dieser Sicherheit gilt eine Position noch nicht als erkannt. */
 const MIN_LOCK_CONFIDENCE = 0.5;
@@ -140,6 +162,8 @@ const KIND: Record<string, string> = {
   omitted_word: "possible_omission",
   added_word: "possible_addition",
   skipped_passage: "possible_skipped_passage",
+  // Aussprache-Klassen: „pron_<klasse>“
+  ...Object.fromEntries(PRONUNCIATION_CLASSES.map((c) => [c, `pron_${c}`])),
 };
 
 /**
@@ -164,11 +188,17 @@ export class EventTranslator {
   /** Bestätigte Fehler, die vor der ersten bestätigten Stelle ankamen – werden danach geprüft. */
   private held: CheckerEvent[] = [];
 
+  /** Gemeldete Gedächtnisfehler-Klassen (Aussprache-Klassen filtert schon die Engine). */
+  private readonly memorization: ReadonlySet<string>;
+
   constructor(
     private readonly quran: QuranWords,
     private readonly reportMistakes: boolean,
     private readonly passage: Passage | null = null,
-  ) {}
+    memorization: readonly string[] = MEMORIZATION_CLASSES,
+  ) {
+    this.memorization = new Set(memorization);
+  }
 
   translate(event: EngineEvent): BridgeEvent[] {
     if (event.type === "position") return this.position(event);
@@ -284,6 +314,9 @@ export class EventTranslator {
     if (!this.reportMistakes || e.state !== "confirmed" || this.reported.has(e.id)) return [];
     const kind = KIND[e.errorClass];
     if (!kind) return [];
+    if ((MEMORIZATION_CLASSES as readonly string[]).includes(e.errorClass) && !this.memorization.has(e.errorClass)) {
+      return [];
+    }
     if (!this.firstLock) {
       if (this.held.length < 20) this.held.push(e);
       return [];
@@ -300,7 +333,10 @@ export class EventTranslator {
         words: 1,
         kind,
         word_text: this.quran.words(surah, ayah)?.[word - 1] ?? "",
-        source: "tilawa-1",
+        // bei Aussprache-Fehlern: erwartete und gehörte Laute (Tilawa-Lautschrift)
+        expected: e.expected ?? "",
+        observed: e.observed ?? "",
+        source: "tilawa",
       },
     }];
   }

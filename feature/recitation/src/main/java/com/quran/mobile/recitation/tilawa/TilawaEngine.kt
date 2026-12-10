@@ -30,7 +30,12 @@ import java.nio.ByteOrder
  * https-Origin ausgeliefert (sicherer Kontext für WebAssembly). Audio wird
  * nativ mit 16 kHz mono float32 aufgenommen und in 300-ms-Stücken an JS gereicht.
  */
-class TilawaEngine(context: Context, private val listener: Listener) {
+class TilawaEngine(
+  context: Context,
+  private val listener: Listener,
+  /** Modellstufe „lite“ oder „full“ (QuranApp-Einstellung); die Seite lädt model-<tier>.onnx. */
+  val tier: String,
+) {
 
   fun interface Listener {
     fun onTilawaMessage(message: JSONObject)
@@ -49,7 +54,7 @@ class TilawaEngine(context: Context, private val listener: Listener) {
     settings.allowContentAccess = false
     webViewClient = AssetWebViewClient(context.applicationContext)
     addJavascriptInterface(HostBridge(), "TilawaHost")
-    loadUrl("https://$HOST/recitation/index.html")
+    loadUrl("https://$HOST/recitation/index.html?tier=$tier")
   }
 
   val recording: Boolean

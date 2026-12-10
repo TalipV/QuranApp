@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
 
 /**
  * QuranApp: Leiste im Rezitationsmodus.
- * [Ausblenden] [Status / Ladebalken] [Mikrofon] [Modus verlassen]
+ * [Ausblenden] [Status / Ladebalken] [Mikrofon] [Einstellungen] [Modus verlassen]
  */
 @Composable
 internal fun RecitationModeAudioBar(
@@ -120,6 +120,10 @@ internal fun RecitationModeAudioBar(
       } else {
         Icon(QuranIcons.Mic, contentDescription = "")
       }
+    }
+
+    IconButton(onClick = { eventSink(AudioBarUiEvent.RecitationModeEvent.OpenSettings) }) {
+      Icon(QuranIcons.Settings, contentDescription = stringResource(R.string.recitation_mode_settings))
     }
 
     IconButton(onClick = { eventSink(AudioBarUiEvent.RecitationModeEvent.ExitMode) }) {

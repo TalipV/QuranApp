@@ -1,1 +1,4 @@
-{ "tier": "lite" }
+{
+  "tiers": ["lite", "full"],
+  "default": "lite"
+}

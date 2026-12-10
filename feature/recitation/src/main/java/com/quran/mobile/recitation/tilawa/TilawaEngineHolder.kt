@@ -24,9 +24,17 @@ class TilawaEngineHolder @Inject constructor(
   val isReady: Boolean
     get() = modePresenter.engineStatusFlow.value == EngineStatus.Ready
 
-  /** Liefert die Engine (lädt sie beim ersten Aufruf) und hängt sie ans Fenster von [activity]. */
+  /**
+   * Liefert die Engine (lädt sie beim ersten Aufruf) und hängt sie ans Fenster von [activity].
+   * Wurde in den Einstellungen eine andere Modellstufe gewählt, wird die Engine neu erzeugt.
+   */
   fun obtain(activity: Activity): TilawaEngine {
-    val engine = engine ?: TilawaEngine(activity.applicationContext, this).also {
+    val tier = TilawaSettings(activity).load().tier
+    this.engine?.takeIf { it.tier != tier }?.let { old ->
+      old.destroy()
+      this.engine = null
+    }
+    val engine = engine ?: TilawaEngine(activity.applicationContext, this, tier).also {
       engine = it
       modePresenter.onEngineStatus(EngineStatus.Loading(0))
     }

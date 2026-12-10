@@ -28,38 +28,45 @@ await copyFile(
   join(out, "ort-wasm-simd-threaded.wasm"),
 );
 
-// Modell (Stufe aus src/model.json) von tilawa.dev, geprüft gegen die sha256 der Tilawa-Registry
+// Alle Modellstufen aus src/model.json („tiers“) von tilawa.dev, geprüft gegen die sha256 der Tilawa-Registry.
+// Abgelegt als model-<stufe>.onnx; die App wählt die Stufe in ihren Einstellungen.
 const { MODEL_REGISTRY, DEFAULTS, REFERENCES } = await import("@tilawa/core");
-const { tier: tierName } = JSON.parse(await readFile(join(here, "src", "model.json"), "utf8"));
-const tier = MODEL_REGISTRY.tiers.find((t) => t.tier === tierName);
-if (!tier) throw new Error(`Unbekannte Modellstufe: ${tierName}`);
-const modelUrl = `${DEFAULTS.assetBase}${tier.base}${tier.manifest.file ?? "model.onnx"}`;
-const cached = join(cache, `${tier.id}-${tier.version}.onnx`);
-const valid = async () => {
-  const bytes = await readFile(cached).catch(() => null);
-  return bytes !== null && createHash("sha256").update(bytes).digest("hex") === tier.sha256;
-};
-if (!(await valid())) {
-  console.log(`Lade Modell ${tier.id}@${tier.version} (${(tier.bytes / 1e6).toFixed(0)} MB) …`);
-  const res = await fetch(modelUrl);
-  if (!res.ok) throw new Error(`${modelUrl}: HTTP ${res.status}`);
-  await writeFile(cached, Buffer.from(await res.arrayBuffer()));
-  if (!(await valid())) throw new Error(`${modelUrl}: sha256 stimmt nicht`);
+const { tiers: tierNames } = JSON.parse(await readFile(join(here, "src", "model.json"), "utf8"));
+const inventories = new Set();
+for (const tierName of tierNames) {
+  const tier = MODEL_REGISTRY.tiers.find((t) => t.tier === tierName);
+  if (!tier) throw new Error(`Unbekannte Modellstufe: ${tierName}`);
+  const modelUrl = `${DEFAULTS.assetBase}${tier.base}${tier.manifest.file ?? "model.onnx"}`;
+  const cached = join(cache, `${tier.id}-${tier.version}.onnx`);
+  const valid = async () => {
+    const bytes = await readFile(cached).catch(() => null);
+    return bytes !== null && createHash("sha256").update(bytes).digest("hex") === tier.sha256;
+  };
+  if (!(await valid())) {
+    console.log(`Lade Modell ${tier.id}@${tier.version} (${(tier.bytes / 1e6).toFixed(0)} MB) …`);
+    const res = await fetch(modelUrl);
+    if (!res.ok) throw new Error(`${modelUrl}: HTTP ${res.status}`);
+    await writeFile(cached, Buffer.from(await res.arrayBuffer()));
+    if (!(await valid())) throw new Error(`${modelUrl}: sha256 stimmt nicht`);
+  }
+  await copyFile(cached, join(out, `model-${tierName}.onnx`));
+  inventories.add(tier.manifest.inventory);
+  console.log(`Modell ${tierName}: ${tier.id}@${tier.version}`);
 }
-await copyFile(cached, join(out, "model.onnx"));
 
-// Quran-Referenz passend zum Modell (Inventar aus dem Modell-Manifest) liegt im npm-Paket;
+// Quran-Referenz passend zu den Modellen (Inventar aus dem Modell-Manifest) liegt im npm-Paket;
 // sie wird als reference.json abgelegt, damit main.ts/smoke.ts nichts über Versionen wissen müssen.
-const reference = REFERENCES[tier.manifest.inventory];
-if (!reference) throw new Error(`Keine Referenz für Inventar ${tier.manifest.inventory}`);
+if (inventories.size !== 1) throw new Error(`Modellstufen brauchen verschiedene Referenzen: ${[...inventories]}`);
+const reference = REFERENCES[[...inventories][0]];
+if (!reference) throw new Error(`Keine Referenz für Inventar ${[...inventories][0]}`);
 const refBytes = await readFile(join(here, "node_modules", "@tilawa", "core", "assets", reference.path.split("/").pop()));
 if (createHash("sha256").update(refBytes).digest("hex") !== reference.sha256) {
   throw new Error(`${reference.version}: sha256 stimmt nicht`);
 }
 await writeFile(join(out, "reference.json"), refBytes);
-console.log(`Modell ${tier.id}@${tier.version}, Referenz ${reference.version}`);
+console.log(`Referenz ${reference.version}`);
 
 // Reste älterer Versionen entfernen
-for (const old of ["corpus.json", "quran.json", "ref-v2.json"]) await rm(join(out, old), { force: true });
+for (const old of ["corpus.json", "quran.json", "ref-v2.json", "model.onnx"]) await rm(join(out, old), { force: true });
 
 console.log(`Fertig: ${out}`);

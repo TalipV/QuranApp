@@ -15,7 +15,10 @@ Läuft in einer unsichtbaren WebView (`TilawaEngine.kt`).
 - `src/engine.ts`: Engine bauen und Tilawa-Ereignisse (`position`, `checker`) in die Nachrichten der App übersetzen
   (`verse_match`, `verse_candidate`, `word_progress`, `correction_note`). Ändert Tilawa die API, wird nur hier angepasst.
 - `src/main.ts`: WebView-Seite (Laden, Sitzungen, Audio, Rückstandsmeldung).
-- `src/model.json`: Modellstufe – `lite` (25 MB, für Handys ohne WebGPU) oder `full` (68 MB).
+- `src/model.json`: mitgelieferte Modellstufen (`tiers`, als `model-<stufe>.onnx`) und Standardstufe (`default`).
+  Die App wählt die Stufe in ihren Einstellungen und lädt die Seite mit `?tier=lite|full`.
+- Konfiguration je Sitzung (`window.tilawa.configure`): `mode`, `expected`, `memorization` (gemeldete Gedächtnisfehler),
+  `pronunciation` (Klassen des Aussprache-Modus, leer = aus).
 
 ## Tilawa aktualisieren
 

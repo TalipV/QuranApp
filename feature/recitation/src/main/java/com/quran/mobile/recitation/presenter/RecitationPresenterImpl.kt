@@ -15,6 +15,8 @@ import com.quran.mobile.recitation.R
 import com.quran.mobile.recitation.tilawa.TilawaEngine
 import com.quran.mobile.recitation.tilawa.TilawaEngineHolder
 import com.quran.mobile.recitation.tilawa.TilawaRecitationState
+import com.quran.mobile.recitation.tilawa.TilawaSettings
+import com.quran.mobile.recitation.tilawa.TilawaSettingsDialog
 import com.quran.recitation.common.Recitation
 import com.quran.recitation.common.RecitationSession
 import com.quran.recitation.common.RecitedAyah
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
 
@@ -63,6 +66,7 @@ class RecitationPresenterImpl @Inject constructor(
 
   override fun bind(what: Activity) {
     activity = what
+    correctionMode = TilawaSettings(what).load().correctionMode
     engineHolder.addListener(this)
     if (modePresenter.isModeActive()) engineHolder.obtain(what)
 
@@ -117,6 +121,10 @@ class RecitationPresenterImpl @Inject constructor(
 
     if (showModeSelection) {
       correctionMode = !correctionMode
+      activity?.let { act ->
+        val settings = TilawaSettings(act)
+        settings.save(settings.load().copy(correctionMode = correctionMode))
+      }
       toast(if (correctionMode) R.string.tilawa_mode_correction else R.string.tilawa_mode_tracking)
       if (!recitationEventPresenter.isListening()) return
       pauseListening()
@@ -176,14 +184,42 @@ class RecitationPresenterImpl @Inject constructor(
     }
   }
 
+  /**
+   * QuranApp: Einstellungen der Erkennung (Knopf in der Rezitationsleiste). Nach dem Speichern läuft
+   * eine laufende Aufnahme mit den neuen Einstellungen weiter; ein Modellwechsel lädt die Engine neu.
+   */
+  override fun showSettings() {
+    val activity = activity ?: return
+    val settings = TilawaSettings(activity)
+    val before = settings.load()
+    TilawaSettingsDialog.show(activity, before) { values ->
+      settings.save(values)
+      correctionMode = values.correctionMode
+      val resumeAt = if (recitationEventPresenter.isListening()) session?.currentAyah() else null
+      if (resumeAt != null) pauseListening()
+      val tierChanged = values.tier != before.tier
+      // obtain() erzeugt die Engine mit der neuen Stufe neu; start() wartet dann, bis sie bereit ist
+      if (tierChanged && modePresenter.isModeActive()) engineHolder.obtain(activity)
+      if (resumeAt != null) start(resumeAt)
+      toast(if (tierChanged) R.string.tilawa_settings_reloading else R.string.tilawa_settings_saved)
+    }
+  }
+
   @Suppress("MissingPermission") // wird in startOrStopRecitation geprüft
   private fun beginRecording(engine: TilawaEngine, ayah: SuraAyah, relocate: Boolean) {
     modePresenter.onBacklog(0f)
+    val settings = activity?.let { TilawaSettings(it).load() }
     val config = JSONObject()
       .put("mode", if (correctionMode) "correction" else "tracking")
       .put("autoContinue", true)
       .put("strictOmissions", correctionMode)
       .put("relocate", relocate)
+      // QuranApp-Einstellungen: gemeldete Gedächtnisfehler und Aussprache-Modus (nur Korrekturmodus)
+      .put("memorization", JSONArray((settings?.memorization ?: TilawaSettings.MEMORIZATION_CLASSES).toList()))
+      .put(
+        "pronunciation",
+        JSONArray(if (correctionMode) (settings?.activePronunciation ?: emptySet()).toList() else emptyList<String>())
+      )
       .put(
         "expected", JSONObject()
           .put("surah", ayah.sura)
@@ -324,7 +360,7 @@ class RecitationPresenterImpl @Inject constructor(
     "possible_skipped_ayah" -> R.string.tilawa_kind_skipped_ayah
     "possible_addition" -> R.string.tilawa_kind_addition
     "possible_skipped_passage" -> R.string.tilawa_kind_skipped_passage
-    else -> R.string.tilawa_kind_unclear_ayah
+    else -> if (kind.startsWith("pron_")) TilawaSettingsDialog.classLabel(kind) else R.string.tilawa_kind_unclear_ayah
   }
 
   private fun keepScreenOn(on: Boolean) {
