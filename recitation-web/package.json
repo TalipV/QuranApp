@@ -9,11 +9,11 @@
     "smoke": "esbuild src/smoke.ts --bundle --platform=node --format=esm --target=node20 --external:onnxruntime-node --outfile=.cache/smoke.mjs --log-level=warning && node .cache/smoke.mjs"
   },
   "dependencies": {
-    "@tilawa/core": "2.1.0",
-    "onnxruntime-web": "1.30.0"
+    "@tilawa/core": "2.4.0",
+    "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
-    "onnxruntime-node": "1.30.0"
+    "onnxruntime-node": "1.31.1"
   }
 }
