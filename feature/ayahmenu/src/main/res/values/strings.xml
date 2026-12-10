@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- QuranApp: Standardtexte auf Deutsch (App ist deutschsprachig), unabhängig von der Gerätesprache.
+     Die Übersetzungen in values-xx bleiben für andere Sprachen erhalten. -->
 <resources>
-  <string name="ayahmenu_play">Play</string>
-  <string name="ayahmenu_translation">Translation</string>
-  <string name="ayahmenu_copy">Copy</string>
-  <string name="ayahmenu_share">Share</string>
-  <string name="ayahmenu_share_link">Share link</string>
-  <string name="ayahmenu_share_text">Share text</string>
+  <string name="ayahmenu_play">Abspielen</string>
+  <string name="ayahmenu_translation">Übersetzung</string>
+  <string name="ayahmenu_copy">Kopieren</string>
+  <string name="ayahmenu_share">Teilen</string>
+  <string name="ayahmenu_share_link">Link zum Vers teilen</string>
+  <string name="ayahmenu_share_text">Verstext teilen</string>
   <string name="ayahmenu_mark_progress">Fortschritt hier merken</string>
-  <string name="ayahmenu_recite">Recite from here</string>
-  <string name="ayahmenu_back">Back</string>
-  <string name="ayahmenu_reading_bookmark_here">%1$s is here</string>
-  <string name="ayahmenu_reading_bookmark_move">Move here</string>
-  <string name="ayahmenu_reading_bookmark_set">Set here</string>
-  <string name="ayahmenu_reading_bookmark_clear">Clear</string>
-  <string name="ayahmenu_other_reading_bookmarks">Other reading bookmarks</string>
-  <string name="ayahmenu_collections">Collections</string>
+  <string name="ayahmenu_recite">Ab hier rezitieren</string>
+  <string name="ayahmenu_back">Zurück</string>
+  <string name="ayahmenu_reading_bookmark_here">%1$s ist hier</string>
+  <string name="ayahmenu_reading_bookmark_move">Hierher verschieben</string>
+  <string name="ayahmenu_reading_bookmark_set">Hier setzen</string>
+  <string name="ayahmenu_reading_bookmark_clear">Entfernen</string>
+  <string name="ayahmenu_other_reading_bookmarks">Andere Lesezeichen</string>
+  <string name="ayahmenu_collections">Sammlungen</string>
 </resources>

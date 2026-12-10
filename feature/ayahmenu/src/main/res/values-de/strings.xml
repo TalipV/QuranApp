@@ -4,8 +4,9 @@
   <string name="ayahmenu_translation">Übersetzung</string>
   <string name="ayahmenu_copy">Kopieren</string>
   <string name="ayahmenu_share">Teilen</string>
-  <string name="ayahmenu_share_link">Vers Link teilen</string>
-  <string name="ayahmenu_share_text">Versinhalt teilen</string>
+  <string name="ayahmenu_share_link">Link zum Vers teilen</string>
+  <string name="ayahmenu_share_text">Verstext teilen</string>
+  <string name="ayahmenu_mark_progress">Fortschritt hier merken</string>
   <string name="ayahmenu_recite">Ab hier rezitieren</string>
   <string name="ayahmenu_back">Zurück</string>
   <string name="ayahmenu_reading_bookmark_here">%1$s ist hier</string>
