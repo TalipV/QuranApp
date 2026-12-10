@@ -7,8 +7,8 @@ import com.quran.data.model.SuraAyah
 import com.quran.data.model.highlight.HighlightInfo
 import com.quran.data.model.highlight.HighlightType
 import com.quran.data.model.selection.SelectionIndicator
-import com.quran.labs.androidquran.common.QuranAyahInfo
-import com.quran.mobile.translation.model.LocalTranslation
+import com.quran.labs.androidquran.ui.translation.AyahIndicators
+import com.quran.mobile.translation.verse.QuranAyahInfo
 import com.quran.page.common.data.AyahCoordinates
 import com.quran.page.common.data.PageCoordinates
 
@@ -53,6 +53,7 @@ open class AyahTrackerItem internal constructor(val page: Int) {
   }
   open fun onUnHighlightAyah(page: Int, sura: Int, ayah: Int, word: Int, type: HighlightType) {}
   open fun onUnHighlightAyahType(type: HighlightType) {}
+  open fun onAyahIndicators(indicators: Map<SuraAyah, AyahIndicators>) {}
 
   open fun getToolBarPosition(page: Int, sura: Int, ayah: Int): SelectionIndicator = SelectionIndicator.None
 
@@ -67,8 +68,6 @@ open class AyahTrackerItem internal constructor(val page: Int) {
   open fun getGlyphForPosition(page: Int, x: Float, y: Float): AyahGlyph? = null
 
   open fun getQuranAyahInfo(sura: Int, ayah: Int): QuranAyahInfo? = null
-
-  open fun getLocalTranslations(): Array<LocalTranslation>? = null
 
   open fun getAyahView(): View? = null
 }

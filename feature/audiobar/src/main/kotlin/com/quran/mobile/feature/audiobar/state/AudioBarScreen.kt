@@ -108,6 +108,7 @@ internal sealed class AudioBarUiEvent(val audioBarEvent: AudioBarEvent) {
     data object Play : StoppedPlaybackEvent(AudioBarEvent.Play)
     data object Record : StoppedPlaybackEvent(AudioBarEvent.Record)
     data object EnterRecitationMode : StoppedPlaybackEvent(AudioBarEvent.ToggleRecitationMode)
+    data object ShowSettings : StoppedPlaybackEvent(AudioBarEvent.ShowSettings)
   }
 
   sealed class PromptEvent(audioBarEvent: AudioBarEvent) : AudioBarUiEvent(audioBarEvent) {

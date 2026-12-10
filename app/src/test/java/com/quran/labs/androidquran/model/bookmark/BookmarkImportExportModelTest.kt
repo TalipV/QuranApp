@@ -6,8 +6,6 @@ import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.quran.data.core.QuranInfo
-import com.quran.data.dao.Settings
-import com.quran.data.model.PageAppearance
 import com.quran.data.model.bookmark.AyahReadingBookmark
 import com.quran.data.model.bookmark.BackupReadingBookmark
 import com.quran.data.model.bookmark.Bookmark
@@ -24,6 +22,7 @@ import com.quran.labs.androidquran.fakes.FakePageProvider
 import com.quran.labs.androidquran.fakes.FakeReadingBookmarksDao
 import com.quran.labs.androidquran.fakes.FakeRecentPagesDao
 import com.quran.labs.androidquran.pages.data.madani.MadaniDataSource
+import com.quran.labs.test.FakeSettings
 import com.quran.mobile.bookmark.importdata.BookmarkBackupImportNormalizer
 import com.quran.mobile.bookmark.importdata.MobileSyncImportData
 import com.quran.mobile.bookmark.importdata.MobileSyncImportReadingBookmark
@@ -32,8 +31,6 @@ import com.quran.mobile.bookmark.importdata.MobileSyncImporter
 import com.quran.mobile.bookmark.model.ReadingBookmarkPageMapper
 import com.quran.mobile.bookmark.time.DefaultMobileSyncTimestampProvider
 import io.reactivex.rxjava3.observers.TestObserver
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import okio.Buffer
 import okio.buffer
 import okio.source
@@ -81,7 +78,6 @@ class BookmarkImportExportModelTest {
       readingBookmarksDao,
       pageMapper,
       BookmarkBackupImportNormalizer(
-        context,
         pageMapper,
         DefaultMobileSyncTimestampProvider()
       ),
@@ -367,7 +363,7 @@ class BookmarkImportExportModelTest {
     val recentTimestampMillis = 1_700_000_002_000L
     val readingBookmarkTimestampMillis = 1_700_000_003_000L
     val page = 50
-    val oldPageBookmarksTagName = context.getString(R.string.old_page_bookmarks)
+    val oldPageBookmarksTagName = "Old Page Bookmarks"
 
     importData(
       BookmarkData(
@@ -411,10 +407,12 @@ class BookmarkImportExportModelTest {
   }
 
   @Test
+  @Config(qualifiers = "ar")
   fun testImportConvertsPageBookmarkToAyahBookmarkWithOldPageBookmarkTag() {
     val page = 50
     val originalTagName = "Imported Tag"
-    val oldPageBookmarksTagName = context.getString(R.string.old_page_bookmarks)
+    val oldPageBookmarksTagName = "Old Page Bookmarks"
+    assertThat(context.getString(R.string.old_page_bookmarks)).isNotEqualTo(oldPageBookmarksTagName)
 
     importData(
       BookmarkData(
@@ -444,6 +442,7 @@ class BookmarkImportExportModelTest {
     assertThat(importedData.collectionBookmarks.map { link -> link.collectionName })
       .containsExactly(originalTagName, oldPageBookmarksTagName)
     assertThat(mobileSyncImporter.deleteExisting).isFalse()
+    assertThat(mobileSyncImporter.trackHistory).isFalse()
   }
 
   @Test
@@ -451,7 +450,7 @@ class BookmarkImportExportModelTest {
     val page = 50
     val backupTagId = "old-page-bookmarks"
     val originalTagName = "Imported Tag"
-    val oldPageBookmarksTagName = context.getString(R.string.old_page_bookmarks)
+    val oldPageBookmarksTagName = "Old Page Bookmarks"
 
     importData(
       BookmarkData(
@@ -544,13 +543,17 @@ class BookmarkImportExportModelTest {
       private set
     var deleteExisting: Boolean? = null
       private set
+    var trackHistory: Boolean? = null
+      private set
 
     override suspend fun importData(
       data: MobileSyncImportData,
-      deleteExisting: Boolean
+      deleteExisting: Boolean,
+      trackHistory: Boolean
     ): MobileSyncImportResult {
       importedData = data
       this.deleteExisting = deleteExisting
+      this.trackHistory = trackHistory
       return MobileSyncImportResult(
         bookmarksImported = data.bookmarks.size,
         collectionsImported = data.collections.size,
@@ -559,50 +562,6 @@ class BookmarkImportExportModelTest {
         readingBookmarkImported = 0
       )
     }
-  }
-
-  private class FakeSettings : Settings {
-    private val preferences = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    private var pageType = "madani"
-
-    override suspend fun setVersion(version: Int) = Unit
-
-    override suspend fun setShouldOverlayPageInfo(shouldOverlay: Boolean) = Unit
-
-    override suspend fun lastPage(): Int = 1
-
-    override suspend fun pageAppearance(): PageAppearance = PageAppearance.Light
-
-    override suspend fun pageTextBrightness(): Int = 0
-
-    override suspend fun nightModeBackgroundBrightness(): Int = 0
-
-    override suspend fun dayPageBackgroundColor(): Int? = null
-
-    override suspend fun shouldShowHeaderFooter(): Boolean = false
-
-    override suspend fun shouldShowBookmarks(): Boolean = false
-
-    override suspend fun pageType(): String = pageType
-
-    override suspend fun setPageType(pageType: String) {
-      this.pageType = pageType
-      preferences.emit("pageType")
-    }
-
-    override suspend fun showSidelines(): Boolean = false
-
-    override suspend fun setShowSidelines(show: Boolean) = Unit
-
-    override suspend fun showLineDividers(): Boolean = false
-
-    override suspend fun setShouldShowLineDividers(show: Boolean) = Unit
-
-    override suspend fun setAyahTextSize(value: Int) = Unit
-
-    override suspend fun translationTextSize(): Int = 0
-
-    override fun preferencesFlow(): Flow<String> = preferences
   }
 
   companion object {
