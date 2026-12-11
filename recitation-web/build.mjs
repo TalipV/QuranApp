@@ -12,6 +12,32 @@ const cache = join(here, ".cache");
 await mkdir(out, { recursive: true });
 await mkdir(cache, { recursive: true });
 
+// QuranApp-Patch für @tilawa/core: Aussprache-Fehler bekommen „sitePos“ (Lautposition im Wort), damit die App
+// den betroffenen Buchstaben benennen kann (z. B. „2. Rā zu hell“). Idempotent; passt eine künftige Tilawa-Version
+// nicht mehr, gibt es nur eine Warnung (die App nennt dann den Buchstaben nicht, alles andere läuft weiter).
+{
+  const checker = join(here, "node_modules", "@tilawa", "core", "dist", "engine", "checker.js");
+  let src = await readFile(checker, "utf8");
+  if (!src.includes("sitePos")) {
+    const edits = [
+      ["const report = (wi, key, judge) => {", "const report = (wi, key, judge, sitePos) => {"],
+      ["confidence: j.confidence, ...(occurrencesOn ? { occurrence } : {}),",
+        "confidence: j.confidence, ...(occurrencesOn ? { occurrence } : {}), ...(sitePos !== undefined ? { sitePos: sitePos - words[wi].start } : {}),"],
+      ["() => scoreDurationSlip(r, heads.stats(r.from >> 1, (r.to + 1) >> 1).confMean, cfg));",
+        "() => scoreDurationSlip(r, heads.stats(r.from >> 1, (r.to + 1) >> 1).confMean, cfg), r.ref);"],
+      ["() => scoreArticulatorySite(heads, head, label, winFrom, to, cfg));",
+        "() => scoreArticulatorySite(heads, head, label, winFrom, to, cfg), s.ref);"],
+    ];
+    if (edits.every(([from]) => src.split(from).length === 2)) {
+      for (const [from, to] of edits) src = src.replace(from, to);
+      await writeFile(checker, src);
+      console.log("Tilawa-Patch (sitePos) angewendet");
+    } else {
+      console.warn("WARNUNG: Tilawa-Patch (sitePos) passt nicht zu dieser Version – Buchstaben werden nicht benannt");
+    }
+  }
+}
+
 await build({
   entryPoints: [join(here, "src", "main.ts")],
   bundle: true,

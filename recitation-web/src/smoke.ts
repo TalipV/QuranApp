@@ -30,6 +30,7 @@ import {
   sessionPolicy,
   type BridgeEvent,
 } from "./engine";
+import { describeSite } from "./site";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const assets = join(here, "..", "..", "app", "src", "main", "assets", "recitation");
@@ -92,6 +93,18 @@ try {
   clips = Object.fromEntries(names.map((n, i) => [n, loaded[i]]));
 } catch (e) {
   console.warn("Rezitation nicht verfügbar (Netz/ffmpeg) – Teil 2 übersprungen:", (e as Error).message.split("\n")[0]);
+}
+
+// 0. Buchstabe bei Aussprache-Fehlern (ohne Modell): 2:84 أَقْرَرْتُمْ, zweites Rā zu dunkel
+{
+  const ph = words.phonemes(2, 84, 13);
+  const second = [...ph].findIndex((c, k) => c === "ر" && k > ph.indexOf("ر") + 1);
+  const site = describeSite("tafkheem", ph, words.words(2, 84)![12], second, "moraqaq", "mofakham");
+  console.log("Buchstabe:", JSON.stringify(site));
+  check(site?.letterText === "2. Rā (ر)" && site.detail.startsWith("zu dunkel") && site.hlStart > 0, "Aussprache-Hinweis nennt „2. Rā“ und findet ihn im Wort");
+  const q = words.phonemes(112, 1, 1);
+  const kaf = describeSite("consonant_qaf_kaf", q, words.words(112, 1)![0], undefined, q, q.replace("ق", "ك"));
+  check(kaf?.letterText === "Qāf (ق)" && kaf.detail === "klang wie Kāf (ك)", "Konsonantenfehler nennt Qāf → Kāf");
 }
 
 for (const tier of MODEL_TIERS) {

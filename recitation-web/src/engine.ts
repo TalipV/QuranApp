@@ -24,6 +24,7 @@ import {
 } from "@tilawa/core";
 
 import modelConfig from "./model.json";
+import { describeSite } from "./site";
 
 export type TierName = "lite" | "full";
 
@@ -121,14 +122,21 @@ const isIntro = (w: WordRef) => INTRO_AYAHS.has(`${w.surah}:${w.ayah}`);
 
 /** Wörter des Quran aus der Referenz: Wortlaut je Aya und fortlaufende Wortnummer über alle Ayat. */
 export class QuranWords {
-  private readonly ayahs = new Map<string, { words: string[]; first: number }>();
+  private readonly ayahs = new Map<string, { words: string[]; first: number; p: string; o: number[] }>();
 
   constructor(reference: ReferenceAsset) {
     let index = 0;
     for (const a of reference.ayahs) {
-      this.ayahs.set(`${a.s}:${a.a}`, { words: a.w, first: index });
+      this.ayahs.set(`${a.s}:${a.a}`, { words: a.w, first: index, p: a.p, o: a.o });
       index += a.w.length;
     }
+  }
+
+  /** Lautschrift des Wortes (1-basiertes [word]) wie in der Engine, inklusive abschließendem „|“. */
+  phonemes(surah: number, ayah: number, word: number): string {
+    const a = this.ayahs.get(`${surah}:${ayah}`);
+    if (!a || word < 1 || word > a.o.length) return "";
+    return a.p.slice(a.o[word - 1], word < a.o.length ? a.o[word] : a.p.length);
   }
 
   words(surah: number, ayah: number): string[] | undefined {
@@ -324,6 +332,18 @@ export class EventTranslator {
     if (before(e.location, this.firstLock) || !this.inPassage(e.location)) return [];
     this.reported.add(e.id);
     const { surah, ayah, word } = e.location;
+    const wordText = this.quran.words(surah, ayah)?.[word - 1] ?? "";
+    // Aussprache-Fehler: welcher Buchstabe (z. B. „2. Rā (ر)“, „zu hell gesprochen“), zum Einfärben im Wort
+    const site = kind.startsWith("pron_")
+      ? describeSite(
+        e.errorClass,
+        this.quran.phonemes(surah, ayah, word),
+        wordText,
+        (e as CheckerEvent & { sitePos?: number }).sitePos,
+        e.expected ?? "",
+        e.observed ?? "",
+      )
+      : null;
     return [{
       type: "correction_note",
       issue: {
@@ -332,7 +352,13 @@ export class EventTranslator {
         word: Math.max(0, word - 1),
         words: 1,
         kind,
-        word_text: this.quran.words(surah, ayah)?.[word - 1] ?? "",
+        word_text: wordText,
+        ...(site ? {
+          site_letter: site.letterText,
+          site_detail: site.detail,
+          site_hl_start: site.hlStart,
+          site_hl_end: site.hlEnd,
+        } : {}),
         // bei Aussprache-Fehlern: erwartete und gehörte Laute (Tilawa-Lautschrift)
         expected: e.expected ?? "",
         observed: e.observed ?? "",

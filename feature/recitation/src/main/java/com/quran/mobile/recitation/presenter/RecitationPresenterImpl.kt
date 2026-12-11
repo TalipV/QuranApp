@@ -14,6 +14,7 @@ import com.quran.data.model.SuraAyah
 import com.quran.mobile.recitation.R
 import com.quran.mobile.recitation.tilawa.TilawaEngine
 import com.quran.mobile.recitation.tilawa.TilawaEngineHolder
+import com.quran.mobile.recitation.tilawa.MistakeBanner
 import com.quran.mobile.recitation.tilawa.TilawaRecitationState
 import com.quran.mobile.recitation.tilawa.TilawaSettings
 import com.quran.mobile.recitation.tilawa.TilawaSettingsDialog
@@ -349,7 +350,15 @@ class RecitationPresenterImpl @Inject constructor(
     } else {
       activity.getString(R.string.tilawa_mistake_word, ayah.sura, ayah.ayah, mistakes.first().word, wordText, label)
     }
-    Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+    // Aussprache-Fehler: welcher Buchstabe (z. B. „2. Rā (ر) – zu hell gesprochen“), im Wort rot markiert
+    val siteLetter = issue.optString("site_letter")
+    val detail = if (siteLetter.isNotEmpty()) "$siteLetter – ${issue.optString("site_detail")}" else null
+    val word = if (wordText.isNotEmpty()) {
+      MistakeBanner.highlighted(wordText, issue.optInt("site_hl_start", -1), issue.optInt("site_hl_end", -1))
+    } else {
+      null
+    }
+    MistakeBanner.show(activity, text, word, detail)
   }
 
   private fun kindLabel(kind: String): Int = when (kind) {
