@@ -15,4 +15,7 @@ interface AudioBarRecitationListener {
 
   /** QuranApp: Einstellungen der Erkennung (Knopf in der Rezitationsleiste) */
   fun onRecitationSettingsPressed()
+
+  /** QuranApp: Fehlerhistorie (Knopf in der Rezitationsleiste) */
+  fun onRecitationHistoryPressed()
 }

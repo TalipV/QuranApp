@@ -19,4 +19,7 @@ interface RecitationPresenter : Presenter<Activity> {
   /** QuranApp: Einstellungen der Erkennung anzeigen (Knopf in der Rezitationsleiste). */
   fun showSettings() {}
 
+  /** QuranApp: Fehlerhistorie der Rezitation anzeigen (Knopf in der Rezitationsleiste). */
+  fun showMistakeHistory() {}
+
 }

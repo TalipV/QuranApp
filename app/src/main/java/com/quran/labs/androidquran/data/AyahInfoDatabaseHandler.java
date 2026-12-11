@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.quran.labs.androidquran.quranapp.AyahWordCounts;
 
 public class AyahInfoDatabaseHandler {
   private static final RectF EMPTY_BOUNDS = new RectF();
@@ -174,7 +175,10 @@ public class AyahInfoDatabaseHandler {
    * QuranApp: Wort-Koordinaten für die Rezitationserkennung.
    * Liest alle Glyphen der Ayat dieser Seite (auch auf Nachbarseiten), damit die
    * Wortnummern bei seitenübergreifenden Ayat durchgehend gezählt werden. Fehlt die
-   * Spalte glyph_type, gilt die letzte Glyphe einer Aya als Aya-Ende, alle anderen als Wörter.
+   * Spalte glyph_type, entscheidet die Wortanzahl der Aya (AyahWordCounts): Hat die Aya
+   * genau so viele Glyphen wie Wörter, gibt es kein Aya-Endzeichen und alle sind Wörter;
+   * sonst gilt die letzte Glyphe als Aya-Ende (vorher immer – dann war bei fehlendem
+   * Endzeichen das letzte Wort nicht markierbar).
    */
   private PageGlyphsCoords buildGlyphCoords(int page, boolean includeGlyphType) {
     GlyphsBuilder glyphsBuilder = new GlyphsBuilder();
@@ -209,6 +213,14 @@ public class AyahInfoDatabaseHandler {
         i++;
       }
 
+      // Glyphen je Aya (alle Seiten), um zu erkennen, ob die letzte das Aya-Endzeichen ist
+      Map<Integer, Integer> glyphsPerAyah = new HashMap<>();
+      for (int j = 0; j < count; j++) {
+        Integer key = suras[j] * 1000 + ayahs[j];
+        Integer seen = glyphsPerAyah.get(key);
+        glyphsPerAyah.put(key, seen == null ? 1 : seen + 1);
+      }
+
       int wordPosition = 0;
       for (int j = 0; j < count; j++) {
         boolean newAyah = j == 0 || suras[j] != suras[j - 1] || ayahs[j] != ayahs[j - 1];
@@ -216,7 +228,12 @@ public class AyahInfoDatabaseHandler {
           wordPosition = 0;
         }
         boolean lastOfAyah = j == count - 1 || suras[j] != suras[j + 1] || ayahs[j] != ayahs[j + 1];
-        String type = types[j] != null ? types[j] : (lastOfAyah ? GlyphsBuilder.END : GlyphsBuilder.WORD);
+        int words = AyahWordCounts.count(suras[j], ayahs[j]);
+        Integer glyphs = glyphsPerAyah.get(suras[j] * 1000 + ayahs[j]);
+        boolean noEndGlyph = words > 0 && glyphs != null && glyphs == words;
+        String type = types[j] != null
+            ? types[j]
+            : (lastOfAyah && !noEndGlyph ? GlyphsBuilder.END : GlyphsBuilder.WORD);
         if (GlyphsBuilder.WORD.equals(type)) {
           wordPosition++;
         }

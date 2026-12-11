@@ -57,6 +57,7 @@ class AudioStatusRepositoryBridge(
           AudioBarEvent.Transcript -> audioBarRecitationListener.onRecitationTranscriptPressed()
           AudioBarEvent.ToggleRecitationMode -> audioBarRecitationListener.onRecitationModeToggled()
           AudioBarEvent.RecitationSettings -> audioBarRecitationListener.onRecitationSettingsPressed()
+          AudioBarEvent.RecitationHistory -> audioBarRecitationListener.onRecitationHistoryPressed()
         }
       }
       .launchIn(scope)

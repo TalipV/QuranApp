@@ -173,6 +173,10 @@ class PagerActivityRecitationPresenter @Inject constructor(
     recitationPresenter.showSettings()
   }
 
+  override fun onRecitationHistoryPressed() {
+    recitationPresenter.showMistakeHistory()
+  }
+
   override fun onHideVersesPressed() {
     recitationSettings.toggleAyahVisibility()
   }

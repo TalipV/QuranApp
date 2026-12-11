@@ -29,11 +29,34 @@ class TilawaRecitationState @Inject constructor() {
     val mistakes: List<Mistake> = emptyList(),
   )
 
+  /** QuranApp: ein gemeldeter Fehler für die Fehlerhistorie (Knopf in der Rezitationsleiste). */
+  data class HistoryEntry(
+    val ayah: SuraAyah,
+    /** 1-basierte Wortposition, -1 = ganze Aya */
+    val word: Int,
+    /** Fehlerart der Brücke, z. B. „possible_omission“ oder „pron_tafkheem“ */
+    val kind: String,
+    val wordText: String,
+    /** bei Aussprache-Fehlern z. B. „2. Rā (ر) – zu hell gesprochen“, sonst leer */
+    val detail: String,
+    val atMillis: Long,
+  )
+
   private val _flow = MutableStateFlow(Snapshot())
   val flow: StateFlow<Snapshot> = _flow.asStateFlow()
 
+  private val _history = MutableStateFlow<List<HistoryEntry>>(emptyList())
+
+  /** Fehler der aktuellen bzw. letzten Sitzung; bleibt nach dem Beenden erhalten, bis eine neue beginnt. */
+  val history: StateFlow<List<HistoryEntry>> = _history.asStateFlow()
+
   fun startSession(start: SuraAyah) {
     _flow.value = Snapshot(sessionStart = start)
+    _history.value = emptyList()
+  }
+
+  fun addHistory(entry: HistoryEntry) {
+    _history.update { it + entry }
   }
 
   fun setPosition(ayah: SuraAyah, word: Int) {

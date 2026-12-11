@@ -90,6 +90,15 @@ if (createHash("sha256").update(refBytes).digest("hex") !== reference.sha256) {
   throw new Error(`${reference.version}: sha256 stimmt nicht`);
 }
 await writeFile(join(out, "reference.json"), refBytes);
+
+// Wortanzahl je Aya (eine Zeile je Sure, durch Komma getrennt) für die App: Die Wort-Umrisse der Mushaf-Seite
+// werden damit gezählt (AyahWordCounts.kt), damit auch das letzte Wort einer Aya markierbar ist.
+{
+  const ref = JSON.parse(refBytes.toString("utf8"));
+  const lines = [];
+  for (const a of ref.ayahs) (lines[a.s - 1] ??= [])[a.a - 1] = a.w.length;
+  await writeFile(join(out, "word-counts.txt"), lines.map((l) => l.join(",")).join("\n") + "\n");
+}
 console.log(`Referenz ${reference.version}`);
 
 // Reste älterer Versionen entfernen

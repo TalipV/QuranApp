@@ -58,4 +58,10 @@
   <string name="tilawa_pron_qaf_kaf">Konsonant ق / ك</string>
   <string name="tilawa_pron_dhal_zay">Konsonant ذ / ز</string>
   <string name="tilawa_pron_tha_sin">Konsonant ث / س</string>
+  <!-- Fehlerhistorie (MistakeHistoryDialog) -->
+  <string name="tilawa_history_title">Fehlerhistorie (%1$d)</string>
+  <string name="tilawa_history_empty">Noch keine Fehler in dieser Rezitation.</string>
+  <string name="tilawa_history_close">Schließen</string>
+  <string name="tilawa_history_where_word">%1$d:%2$d · Wort %3$d</string>
+  <string name="tilawa_history_where_ayah">%1$d:%2$d</string>
 </resources>

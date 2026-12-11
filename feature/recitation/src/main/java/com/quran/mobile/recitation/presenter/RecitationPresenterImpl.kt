@@ -15,6 +15,7 @@ import com.quran.mobile.recitation.R
 import com.quran.mobile.recitation.tilawa.TilawaEngine
 import com.quran.mobile.recitation.tilawa.TilawaEngineHolder
 import com.quran.mobile.recitation.tilawa.MistakeBanner
+import com.quran.mobile.recitation.tilawa.MistakeHistoryDialog
 import com.quran.mobile.recitation.tilawa.TilawaRecitationState
 import com.quran.mobile.recitation.tilawa.TilawaSettings
 import com.quran.mobile.recitation.tilawa.TilawaSettingsDialog
@@ -359,6 +360,24 @@ class RecitationPresenterImpl @Inject constructor(
       null
     }
     MistakeBanner.show(activity, text, word, detail)
+    state.addHistory(
+      TilawaRecitationState.HistoryEntry(
+        ayah = ayah,
+        word = mistakes.first().word,
+        kind = kind,
+        wordText = wordText,
+        detail = detail.orEmpty(),
+        atMillis = System.currentTimeMillis(),
+      )
+    )
+  }
+
+  /** QuranApp: Fehlerhistorie (Knopf in der Rezitationsleiste); ein Eintrag springt zur Stelle. */
+  override fun showMistakeHistory() {
+    val activity = activity ?: return
+    MistakeHistoryDialog.show(activity, state.history.value, ::kindLabel) { entry ->
+      recitationEventPresenter.onRecitationChange(entry.ayah)
+    }
   }
 
   private fun kindLabel(kind: String): Int = when (kind) {

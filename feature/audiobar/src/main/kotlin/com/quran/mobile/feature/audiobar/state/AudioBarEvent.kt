@@ -30,4 +30,6 @@ sealed class AudioBarEvent {
   data object ToggleRecitationMode : AudioBarEvent()
   // QuranApp: Einstellungen der Erkennung (Modell, Fehlerarten, Aussprache-Modus)
   data object RecitationSettings : AudioBarEvent()
+  // QuranApp: Fehlerhistorie der Rezitation
+  data object RecitationHistory : AudioBarEvent()
 }
