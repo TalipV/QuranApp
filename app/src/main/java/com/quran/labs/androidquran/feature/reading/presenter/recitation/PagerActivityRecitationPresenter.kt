@@ -80,6 +80,8 @@ class PagerActivityRecitationPresenter @Inject constructor(
         recitationPlaybackPresenter.bind(activity)
       }
       ON_PAUSE -> {
+        // QuranApp: Seite verlassen oder App im Hintergrund → Aufnahme pausieren
+        recitationPresenter.pauseRecitation()
         recitationPlaybackPresenter.unbind(activity)
       }
       ON_DESTROY -> {

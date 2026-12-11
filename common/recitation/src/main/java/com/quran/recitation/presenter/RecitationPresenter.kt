@@ -22,4 +22,7 @@ interface RecitationPresenter : Presenter<Activity> {
   /** QuranApp: Fehlerhistorie der Rezitation anzeigen (Knopf in der Rezitationsleiste). */
   fun showMistakeHistory() {}
 
+  /** QuranApp: laufende Aufnahme anhalten (Seite verlassen oder App im Hintergrund). */
+  fun pauseRecitation() {}
+
 }

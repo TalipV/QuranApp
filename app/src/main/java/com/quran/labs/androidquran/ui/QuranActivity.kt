@@ -295,6 +295,8 @@ class QuranActivity : AppCompatActivity(),
   }
 
   override fun onPause() {
+    // QuranApp: „Stelle finden“ hört nicht im Hintergrund weiter
+    tilawaAyahFinder.cancel()
     compositeDisposable.clear()
     isPaused = true
     super.onPause()

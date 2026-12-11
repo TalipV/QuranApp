@@ -149,6 +149,15 @@ class RecitationPresenterImpl @Inject constructor(
     start(ayah)
   }
 
+  /**
+   * Beim Verlassen der Seite oder wenn die App in den Hintergrund geht: die Aufnahme pausieren,
+   * die Sitzung bleibt erhalten. Ein offener Berechtigungsdialog (pausiert die Activity ebenfalls)
+   * bleibt unberührt, weil dann noch nicht aufgenommen wird.
+   */
+  override fun pauseRecitation() {
+    if (recitationEventPresenter.isListening()) pauseListening()
+  }
+
   override fun endSession() {
     pendingStart = null
     turnedPageAfter = null

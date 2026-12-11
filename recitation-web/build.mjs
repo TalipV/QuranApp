@@ -38,6 +38,26 @@ await mkdir(cache, { recursive: true });
   }
 }
 
+// QuranApp-Patch für @tilawa/core: Madd-Prüfung ab dem ersten Madd. Die Engine misst Madds relativ zum natürlichen
+// Madd des Rezitators, bildet diesen Maßstab aber erst nach 5 gehörten natürlichen Madds – bis dahin wurde jeder Madd
+// (auch Muttaṣil) übersprungen, und jeder Mikrofonstart beginnt neu. Vorläufiger Maßstab: 2 × mittlerer kurzer Vokal
+// (ein natürlicher Madd = 2 Ḥarakāt). Geprüft mit Alafasy/Husary/Minshawy: Muttaṣil auf 2 Ḥarakāt gekürzt → gemeldet,
+// Originale → keine Meldung.
+{
+  const duration = join(here, "node_modules", "@tilawa", "core", "dist", "engine", "duration.js");
+  let src = await readFile(duration, "utf8");
+  const from = "const median = unit.count >= this.minVowels ? unit.median() : null;";
+  const to = "const median = unit.count >= this.minVowels ? unit.median() : (s.kind === \"madd\" && this.rate.count >= this.minVowels ? 2 * this.rate.median() : null);";
+  if (!src.includes("2 * this.rate.median()")) {
+    if (src.split(from).length === 2) {
+      await writeFile(duration, src.replace(from, to));
+      console.log("Tilawa-Patch (Madd-Maßstab) angewendet");
+    } else {
+      console.warn("WARNUNG: Tilawa-Patch (Madd-Maßstab) passt nicht zu dieser Version – Madds erst nach 5 natürlichen Madds");
+    }
+  }
+}
+
 await build({
   entryPoints: [join(here, "src", "main.ts")],
   bundle: true,
