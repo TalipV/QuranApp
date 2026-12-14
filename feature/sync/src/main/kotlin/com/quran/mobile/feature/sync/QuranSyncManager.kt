@@ -2,6 +2,8 @@ package com.quran.mobile.feature.sync
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.core.app.LocaleManagerCompat
+import androidx.core.content.edit
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.quran.data.di.AppScope
 import com.quran.mobile.di.qualifier.ApplicationContext
@@ -18,20 +20,26 @@ import dev.zacsweers.metro.SingleIn
 import io.ktor.http.URLBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.publicvalue.multiplatform.oidc.OpenIdConnectClient
 import org.publicvalue.multiplatform.oidc.appsupport.AndroidCodeAuthFlowFactory
 import org.publicvalue.multiplatform.oidc.appsupport.HandleRedirectActivity
@@ -76,6 +84,8 @@ class QuranSyncManager(
   )
 
   private val syncNowInProgressState = MutableStateFlow(false)
+  private var pendingLogin: Deferred<Unit>? = null
+  private val hasPendingLoginState = MutableStateFlow(false)
 
   internal val quranDataService = graph.quranDataService
 
@@ -86,6 +96,13 @@ class QuranSyncManager(
 
   val authState: StateFlow<AuthState>
     get() = graph.authService.authState
+
+  val readingSessionWrites = ReadingSessionWrites(authState.trackAccountChanges(authActionScope))
+
+  internal val signedInSession = authState.trackSignedInSession(
+    authActionScope,
+    syncPreferences.getInt(KEY_AUTH_SESSION, 0)
+  ) { session -> syncPreferences.edit { putInt(KEY_AUTH_SESSION, session) } }
 
   internal val profileUrl: String
     get() = if (config.appEnvironment == AppEnvironment.PRELIVE) PRELIVE_PROFILE_URL else PROFILE_URL
@@ -112,15 +129,54 @@ class QuranSyncManager(
     get() = isConfigured && authState.value is AuthState.Success
 
   /**
-   * Emits whether the bookmarks sign-in CTA card should be shown.
-   *
-   * The card is only useful when this build has usable sync configuration, the user is not
-   * already signed in, and they have not already dismissed it.
+   * Whether the user is signed in, or null while that's unsettled: the stored session is still being
+   * read, or a login is in progress or queued. Callers outside the sync feature can use this without
+   * depending on mobile-sync's auth model classes.
    */
-  val showBookmarksSignInCardFlow: Flow<Boolean>
-    get() = combine(authState, bookmarksSignInCardDismissed) { authState, dismissed ->
-      isConfigured && authState !is AuthState.Success && !dismissed
+  val isSignedInFlow: Flow<Boolean?>
+    get() = combine(authState, hasPendingLoginState) { auth, pendingLogin ->
+      signedInState(auth, configured = isConfigured, hasPendingLogin = pendingLogin)
     }.distinctUntilChanged()
+
+  /** [isSignedInFlow] once the stored session is read; still null while a login is in progress. */
+  suspend fun isSignedIn(): Boolean? {
+    val auth = authState.first { it != AuthState.Restoring }
+    return signedInState(auth, configured = isConfigured, hasPendingLogin = hasPendingLoginState.value)
+  }
+
+  /** Whether a login from this process hasn't finished, including one queued behind a logout. */
+  internal val hasPendingLogin: StateFlow<Boolean> = hasPendingLoginState.asStateFlow()
+
+  /** Waits for the last login from this process, rethrowing its failure; returns at once if there was none. */
+  internal suspend fun awaitPendingLogin() {
+    pendingLogin?.await()
+  }
+
+  /**
+   * Cancels a login that hasn't finished, which mobile-sync ends as signed out, unless a newer screen
+   * registered after [registration] and may be waiting on it.
+   */
+  internal fun cancelPendingLogin(registration: AuthActivityRegistration?) {
+    if (registration != null && registration.id == registeredAuthActivityId) pendingLogin?.cancel()
+  }
+
+  /** What Bookmarks shows above its list to invite signing in. */
+  val bookmarksSignInCardStateFlow: StateFlow<BookmarksSignInCardState> = combine(
+    authState,
+    bookmarksSignInCardDismissed,
+    hasPendingLoginState
+  ) { auth, dismissed, hasPendingLogin ->
+    bookmarksSignInCardState(auth, configured = isConfigured, dismissed = dismissed, hasPendingLogin = hasPendingLogin)
+  }.stateIn(
+    authActionScope,
+    SharingStarted.Eagerly,
+    bookmarksSignInCardState(
+      authState.value,
+      configured = isConfigured,
+      dismissed = bookmarksSignInCardDismissed.value,
+      hasPendingLogin = hasPendingLoginState.value
+    )
+  )
 
   /**
    * Persists that the user dismissed the bookmarks sign-in CTA card so it does not reappear.
@@ -169,7 +225,8 @@ class QuranSyncManager(
   }
 
   /**
-   * Starts the OAuth login flow. mobile-sync handles the initial sync after sign-in.
+   * Starts OAuth login with the app's preferred languages followed by the phone's fallback languages.
+   * mobile-sync handles the initial sync after sign-in.
    *
    * mobile-sync's login always forces provider-side reauthentication (`prompt=login`), so signing in
    * after a logout never silently reuses a previous Quran.com browser session.
@@ -178,10 +235,24 @@ class QuranSyncManager(
    * UI coroutine, so Activity recreation while the browser is open does not strand the pending login.
    */
   suspend fun login() {
-    runAuthAction {
-      if (!isConfigured || codeAuthFlowFactory == null) return@runAuthAction
-      graph.authService.login()
+    // a second request joins the queued login, so the browser doesn't open twice
+    val login = pendingLogin?.takeUnless { it.isCompleted } ?: startAuthAction {
+      if (!isConfigured || codeAuthFlowFactory == null) return@startAuthAction
+      // Before Android 13, reading saved app locales can access disk.
+      val uiLocales = withContext(Dispatchers.IO) {
+        signInUiLocales(
+          appLanguageTags = LocaleManagerCompat.getApplicationLocales(context).toLanguageTags(),
+          systemLanguageTags = LocaleManagerCompat.getSystemLocales(context).toLanguageTags()
+        )
+      }
+      graph.authService.login(uiLocales = uiLocales)
+    }.also { login ->
+      pendingLogin = login
+      hasPendingLoginState.value = true
+      login.invokeOnCompletion { hasPendingLoginState.value = false }
+      login.start()
     }
+    login.await()
   }
 
   /**
@@ -197,7 +268,7 @@ class QuranSyncManager(
       }
 
       try {
-        graph.quranDataService.logout()
+        readingSessionWrites.serialized { graph.quranDataService.logout() }
       } catch (e: Exception) {
         graph.authService.clearError()
         throw e
@@ -265,9 +336,13 @@ class QuranSyncManager(
   }
 
   private suspend fun runAuthAction(action: suspend () -> Unit) {
-    // Browser auth flows can outlive the settings Activity that started them. Run the shared
-    // operation in the app-scoped manager so Activity recreation does not cancel redirect handling.
-    authActionScope.async {
+    startAuthAction(action).await()
+  }
+
+  // Browser auth flows can outlive the settings Activity that started them. Run the shared
+  // operation in the app-scoped manager so Activity recreation does not cancel redirect handling.
+  private fun startAuthAction(action: suspend () -> Unit): Deferred<Unit> =
+    authActionScope.async(start = CoroutineStart.LAZY) {
       authActionMutex.withLock {
         activeAuthActions++
         try {
@@ -277,8 +352,7 @@ class QuranSyncManager(
           clearAuthFlowFactoryIfIdle()
         }
       }
-    }.await()
-  }
+    }
 
   private fun clearAuthFlowFactoryIfIdle() {
     if (registeredAuthActivityId != null || activeAuthActions > 0) return
@@ -337,6 +411,7 @@ class QuranSyncManager(
 
   private companion object {
     const val SYNC_PREFERENCES_NAME = "quran_sync"
+    const val KEY_AUTH_SESSION = "auth_session_generation"
     const val KEY_LOGOUT_PENDING_PROCESS_ID = "logout_pending_process_id"
     const val KEY_DISMISSED_BOOKMARKS_SIGN_IN_CARD = "dismissed_bookmarks_sign_in_card"
     const val PROFILE_URL = "https://quran.com/profile"
@@ -347,6 +422,9 @@ class QuranSyncManager(
     internal val id: Int
   )
 }
+
+internal fun signInUiLocales(appLanguageTags: String, systemLanguageTags: String): List<String> =
+  (appLanguageTags.split(',') + systemLanguageTags.split(',')).filter(String::isNotEmpty).distinct()
 
 private object InactiveAuthFlowFactory : CodeAuthFlowFactory {
   override fun createAuthFlow(client: OpenIdConnectClient): CodeAuthFlow {

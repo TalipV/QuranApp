@@ -2,14 +2,21 @@
 <resources>
   <string name="quran_sync_title">Quran.com সিঙ্ক</string>
   <string name="quran_sync_settings_category">অ্যাকাউন্ট</string>
-  <string name="quran_sync_settings_summary">বুকমার্ক, সংগ্রহ এবং পড়ার ইতিহাস</string>
   <string name="quran_sync_not_signed_in">সাইন ইন করা হয়নি</string>
   <string name="quran_sync_signed_in">সাইন ইন করা হয়েছে</string>
   <string name="quran_sync_loading">সাইন ইন হচ্ছে</string>
-  <string name="quran_sync_login">লগ ইন</string>
+  <string name="quran_sync_sign_in">Quran ID দিয়ে সাইন ইন করুন</string>
+  <string name="quran_sync_entry_title">যেখানেই যান, আপনার কুরআন সঙ্গে রাখুন</string>
+  <string name="quran_sync_entry_subtitle">কুরআন অ্যাপ, Quran.com এবং অন্যান্য সংযুক্ত অ্যাপে আপনার যাত্রা সিঙ্ক করুন।</string>
+  <string name="quran_sync_footnote">Quran.com-এর পেছনের অলাভজনক প্রতিষ্ঠান Quran Foundation-এর একটি বিনামূল্যের অ্যাকাউন্ট</string>
   <string name="quran_sync_action_error">এই মুহূর্তে সিঙ্ক আপডেট করা যাচ্ছে না।</string>
-  <string name="quran_sync_bookmarks_cta_title">আপনার বুকমার্কগুলো সব জায়গায় সিঙ্ক করুন</string>
-  <string name="quran_sync_bookmarks_cta_subtitle">যেকোনো ডিভাইস থেকে, যেকোনো সময় অ্যাক্সেস করুন</string>
-  <string name="quran_sync_bookmarks_cta_button">Quran.com দিয়ে সাইন ইন করুন</string>
   <string name="quran_sync_bookmarks_cta_dismiss">বাতিল</string>
+  <string name="quran_welcome_title">আপনার কুরআন, সবসময় সংযুক্ত</string>
+  <string name="quran_welcome_every_device_title">প্রতিটি ডিভাইসে আপনার পড়ার জায়গা</string>
+  <string name="quran_welcome_every_device_subtitle">আপনার ফোন, ট্যাবলেট ও Quran.com-এ আপনার বুকমার্ক ও পড়ার অগ্রগতি দেখুন</string>
+  <string name="quran_welcome_go_deeper_title">পড়া থেকে বোঝা পর্যন্ত</string>
+  <string name="quran_welcome_go_deeper_subtitle">একই আয়াত Quran.com-এ খুলে তার তাফসির, চিন্তাভাবনা, শিক্ষা ও আরও অনেক কিছু পড়ুন</string>
+  <string name="quran_welcome_not_now">এখন নয়</string>
+  <string name="quran_welcome_orbit_phone">ফোন</string>
+  <string name="quran_welcome_orbit_tablet">ট্যাবলেট</string>
 </resources>
