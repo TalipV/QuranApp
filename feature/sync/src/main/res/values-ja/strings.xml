@@ -2,14 +2,21 @@
 <resources>
   <string name="quran_sync_title">Quran.com 同期</string>
   <string name="quran_sync_settings_category">アカウント</string>
-  <string name="quran_sync_settings_summary">ブックマーク、コレクション、閲覧履歴</string>
   <string name="quran_sync_not_signed_in">サインインしていません</string>
   <string name="quran_sync_signed_in">サインイン済み</string>
   <string name="quran_sync_loading">サインイン中</string>
-  <string name="quran_sync_login">ログイン</string>
+  <string name="quran_sync_sign_in">Quran IDでサインイン</string>
+  <string name="quran_sync_entry_title">どこへ行ってもクルアーンと一緒に</string>
+  <string name="quran_sync_entry_subtitle">クルアーンアプリ、Quran.com、その他の連携アプリの間であなたの歩みを同期できます。</string>
+  <string name="quran_sync_footnote">Quran.com を運営する非営利団体 Quran Foundation の無料アカウント</string>
   <string name="quran_sync_action_error">現在、同期を更新できません。</string>
-  <string name="quran_sync_bookmarks_cta_title">ブックマークをどこでも同期</string>
-  <string name="quran_sync_bookmarks_cta_subtitle">いつでもどのデバイスからでもアクセスできます</string>
-  <string name="quran_sync_bookmarks_cta_button">Quran.comでサインイン</string>
   <string name="quran_sync_bookmarks_cta_dismiss">閉じる</string>
+  <string name="quran_welcome_title">あなたのクルアーン、いつもつながる</string>
+  <string name="quran_welcome_every_device_title">どのデバイスでも続きから</string>
+  <string name="quran_welcome_every_device_subtitle">ブックマークと読書の進み具合を、スマートフォン、タブレット、Quran.com で確認できます</string>
+  <string name="quran_welcome_go_deeper_title">読むことから理解へ</string>
+  <string name="quran_welcome_go_deeper_subtitle">Quran.com で同じアーヤを開いて、タフスィール、考察、教訓などを読めます</string>
+  <string name="quran_welcome_not_now">後で</string>
+  <string name="quran_welcome_orbit_phone">スマホ</string>
+  <string name="quran_welcome_orbit_tablet">タブレット</string>
 </resources>

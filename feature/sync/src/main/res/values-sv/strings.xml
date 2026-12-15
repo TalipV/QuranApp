@@ -2,14 +2,21 @@
 <resources>
   <string name="quran_sync_title">Quran.com-synkronisering</string>
   <string name="quran_sync_settings_category">Konto</string>
-  <string name="quran_sync_settings_summary">Bokmärken, samlingar och läshistorik</string>
   <string name="quran_sync_not_signed_in">Inte inloggad</string>
   <string name="quran_sync_signed_in">Inloggad</string>
   <string name="quran_sync_loading">Loggar in</string>
-  <string name="quran_sync_login">Logga in</string>
+  <string name="quran_sync_sign_in">Logga in med Quran ID</string>
+  <string name="quran_sync_entry_title">Ta med din Koran vart du än går</string>
+  <string name="quran_sync_entry_subtitle">Synkronisera din resa i Koranen-appen, på Quran.com och i andra anslutna appar.</string>
+  <string name="quran_sync_footnote">Ett gratiskonto från Quran Foundation, den ideella organisationen bakom Quran.com</string>
   <string name="quran_sync_action_error">Det går inte att uppdatera synkroniseringen just nu.</string>
-  <string name="quran_sync_bookmarks_cta_title">Synkronisera dina bokmärken överallt</string>
-  <string name="quran_sync_bookmarks_cta_subtitle">Kom åt dem från vilken enhet som helst, när som helst</string>
-  <string name="quran_sync_bookmarks_cta_button">Logga in med Quran.com</string>
   <string name="quran_sync_bookmarks_cta_dismiss">Avvisa</string>
+  <string name="quran_welcome_title">Din Koran, alltid uppkopplad</string>
+  <string name="quran_welcome_every_device_title">Din plats på alla enheter</string>
+  <string name="quran_welcome_every_device_subtitle">Se dina bokmärken och dina läsframsteg på telefonen, surfplattan och Quran.com</string>
+  <string name="quran_welcome_go_deeper_title">Från läsning till förståelse</string>
+  <string name="quran_welcome_go_deeper_subtitle">Öppna samma vers på Quran.com och läs dess tafsir, reflektioner, lärdomar och mer</string>
+  <string name="quran_welcome_not_now">Inte nu</string>
+  <string name="quran_welcome_orbit_phone">Telefon</string>
+  <string name="quran_welcome_orbit_tablet">Surfplatta</string>
 </resources>

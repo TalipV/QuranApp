@@ -2,14 +2,21 @@
 <resources>
   <string name="quran_sync_title">Synchronizacja Quran.com</string>
   <string name="quran_sync_settings_category">Konto</string>
-  <string name="quran_sync_settings_summary">Zakładki, kolekcje i historia czytania</string>
   <string name="quran_sync_not_signed_in">Niezalogowano</string>
   <string name="quran_sync_signed_in">Zalogowano</string>
   <string name="quran_sync_loading">Logowanie</string>
-  <string name="quran_sync_login">Zaloguj się</string>
+  <string name="quran_sync_sign_in">Zaloguj się przez Quran ID</string>
+  <string name="quran_sync_entry_title">Zabierz swój Koran, dokądkolwiek idziesz</string>
+  <string name="quran_sync_entry_subtitle">Synchronizuj swoją drogę w aplikacji Koran, na Quran.com i w innych połączonych aplikacjach.</string>
+  <string name="quran_sync_footnote">Bezpłatne konto od Quran Foundation, organizacji non-profit stojącej za Quran.com</string>
   <string name="quran_sync_action_error">Nie można teraz zaktualizować synchronizacji.</string>
-  <string name="quran_sync_bookmarks_cta_title">Synchronizuj zakładki wszędzie</string>
-  <string name="quran_sync_bookmarks_cta_subtitle">Uzyskaj do nich dostęp z dowolnego urządzenia, o dowolnej porze</string>
-  <string name="quran_sync_bookmarks_cta_button">Zaloguj się przez Quran.com</string>
   <string name="quran_sync_bookmarks_cta_dismiss">Odrzuć</string>
+  <string name="quran_welcome_title">Twój Koran, zawsze połączony</string>
+  <string name="quran_welcome_every_device_title">Twoje miejsce na każdym urządzeniu</string>
+  <string name="quran_welcome_every_device_subtitle">Przeglądaj swoje zakładki i postęp czytania na telefonie, tablecie i Quran.com</string>
+  <string name="quran_welcome_go_deeper_title">Od czytania do zrozumienia</string>
+  <string name="quran_welcome_go_deeper_subtitle">Otwórz ten sam ajat na Quran.com i przeczytaj jego tafsir, refleksje, lekcje i nie tylko</string>
+  <string name="quran_welcome_not_now">Nie teraz</string>
+  <string name="quran_welcome_orbit_phone">Telefon</string>
+  <string name="quran_welcome_orbit_tablet">Tablet</string>
 </resources>

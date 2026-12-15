@@ -2,14 +2,21 @@
 <resources>
   <string name="quran_sync_title">Sinkronisasi Quran.com</string>
   <string name="quran_sync_settings_category">Akun</string>
-  <string name="quran_sync_settings_summary">Markah, koleksi, dan riwayat membaca</string>
   <string name="quran_sync_not_signed_in">Belum masuk</string>
   <string name="quran_sync_signed_in">Sudah masuk</string>
   <string name="quran_sync_loading">Sedang masuk</string>
-  <string name="quran_sync_login">Masuk</string>
+  <string name="quran_sync_sign_in">Masuk dengan Quran ID</string>
+  <string name="quran_sync_entry_title">Bawa Al-Qur\'an Anda ke mana pun Anda pergi</string>
+  <string name="quran_sync_entry_subtitle">Sinkronkan perjalanan Anda di aplikasi Al-Qur\'an, Quran.com, dan aplikasi terhubung lainnya.</string>
+  <string name="quran_sync_footnote">Akun gratis dari Quran Foundation, organisasi nirlaba di balik Quran.com</string>
   <string name="quran_sync_action_error">Tidak dapat memperbarui sinkronisasi saat ini.</string>
-  <string name="quran_sync_bookmarks_cta_title">Sinkronkan markah Anda di mana saja</string>
-  <string name="quran_sync_bookmarks_cta_subtitle">Akses dari perangkat apa pun, kapan saja</string>
-  <string name="quran_sync_bookmarks_cta_button">Masuk dengan Quran.com</string>
   <string name="quran_sync_bookmarks_cta_dismiss">Tutup</string>
+  <string name="quran_welcome_title">Al-Qur\'an Anda, selalu terhubung</string>
+  <string name="quran_welcome_every_device_title">Posisi bacaan Anda di setiap perangkat</string>
+  <string name="quran_welcome_every_device_subtitle">Lihat penanda dan progres bacaan Anda di ponsel, tablet, dan Quran.com</string>
+  <string name="quran_welcome_go_deeper_title">Dari membaca hingga memahami</string>
+  <string name="quran_welcome_go_deeper_subtitle">Buka ayat yang sama di Quran.com untuk membaca tafsir, renungan, pelajaran, dan lainnya</string>
+  <string name="quran_welcome_not_now">Lain kali</string>
+  <string name="quran_welcome_orbit_phone">Ponsel</string>
+  <string name="quran_welcome_orbit_tablet">Tablet</string>
 </resources>

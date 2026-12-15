@@ -2,14 +2,21 @@
 <resources>
   <string name="quran_sync_title">Sinkronizimi i Quran.com</string>
   <string name="quran_sync_settings_category">Llogaria</string>
-  <string name="quran_sync_settings_summary">Faqerojtësit, koleksionet dhe historiku i leximit</string>
   <string name="quran_sync_not_signed_in">Nuk je i identifikuar</string>
   <string name="quran_sync_signed_in">Je i identifikuar</string>
   <string name="quran_sync_loading">Duke u identifikuar</string>
-  <string name="quran_sync_login">Identifikohu</string>
+  <string name="quran_sync_sign_in">Identifikohu me Quran ID</string>
+  <string name="quran_sync_entry_title">Merreni Kuranin tuaj kudo që të shkoni</string>
+  <string name="quran_sync_entry_subtitle">Sinkronizoni rrugëtimin tuaj në aplikacionin Kurani, në Quran.com dhe në aplikacione të tjera të lidhura.</string>
+  <string name="quran_sync_footnote">Një llogari falas nga Quran Foundation, organizata jofitimprurëse pas Quran.com</string>
   <string name="quran_sync_action_error">Sinkronizimi nuk mund të përditësohet tani.</string>
-  <string name="quran_sync_bookmarks_cta_title">Sinkronizoni faqerojtësit tuaj kudo</string>
-  <string name="quran_sync_bookmarks_cta_subtitle">Qasuni në to nga çdo pajisje, në çdo kohë</string>
-  <string name="quran_sync_bookmarks_cta_button">Identifikohu me Quran.com</string>
   <string name="quran_sync_bookmarks_cta_dismiss">Hiq</string>
+  <string name="quran_welcome_title">Kurani juaj, gjithmonë i lidhur</string>
+  <string name="quran_welcome_every_device_title">Vendi juaj në çdo pajisje</string>
+  <string name="quran_welcome_every_device_subtitle">Shikoni shënuesit dhe përparimin e leximit në telefon, tablet dhe Quran.com</string>
+  <string name="quran_welcome_go_deeper_title">Nga leximi te kuptimi</string>
+  <string name="quran_welcome_go_deeper_subtitle">Hapni të njëjtin ajet në Quran.com për të lexuar tefsirin, reflektimet, mësimet dhe më shumë</string>
+  <string name="quran_welcome_not_now">Jo tani</string>
+  <string name="quran_welcome_orbit_phone">Telefon</string>
+  <string name="quran_welcome_orbit_tablet">Tablet</string>
 </resources>

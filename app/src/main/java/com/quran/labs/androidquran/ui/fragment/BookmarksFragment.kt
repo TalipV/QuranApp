@@ -2,7 +2,6 @@ package com.quran.labs.androidquran.ui.fragment
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -10,13 +9,17 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -28,6 +31,7 @@ import com.quran.data.dao.BookmarkSortOrder
 import com.quran.labs.androidquran.common.ui.core.QuranTheme
 import com.quran.labs.androidquran.dao.bookmark.BookmarkRawResult
 import com.quran.labs.androidquran.presenter.bookmark.BookmarkPresenter
+import com.quran.labs.androidquran.presenter.bookmark.BookmarkView
 import com.quran.labs.androidquran.presenter.bookmark.BookmarksContextualModePresenter
 import com.quran.labs.androidquran.ui.BookmarkListActivity
 import com.quran.labs.androidquran.ui.QuranActivity
@@ -35,18 +39,20 @@ import com.quran.labs.androidquran.ui.helpers.BookmarkUIConverter
 import com.quran.labs.androidquran.ui.helpers.QuranListAdapter
 import com.quran.labs.androidquran.ui.helpers.QuranListAdapter.QuranTouchListener
 import com.quran.labs.androidquran.ui.helpers.QuranRow
+import com.quran.labs.androidquran.ui.helpers.SingleViewAdapter
 import com.quran.mobile.feature.sync.BookmarksSignInCard
+import com.quran.mobile.feature.sync.BookmarksSignInCardState
 import com.quran.mobile.feature.sync.QuranSyncActivity
 import com.quran.mobile.feature.sync.QuranSyncManager
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-class BookmarksFragment : Fragment(), QuranTouchListener {
+class BookmarksFragment : Fragment(), QuranTouchListener, BookmarkView {
   private var bookmarksSwipeRefresh: SwipeRefreshLayout? = null
   private var recyclerView: RecyclerView? = null
   private var bookmarksAdapter: QuranListAdapter? = null
-  private var emptyStateView: ComposeView? = null
+  private var emptyStateAdapter: SingleViewAdapter? = null
 
   @Inject
   lateinit var bookmarkPresenter: BookmarkPresenter
@@ -73,15 +79,6 @@ class BookmarksFragment : Fragment(), QuranTouchListener {
     val view = inflater.inflate(R.layout.quran_bookmarks_list, container, false)
 
     val context = requireContext()
-    view.findViewById<ComposeView>(R.id.sync_sign_in_card).setContent {
-      QuranTheme {
-        BookmarksSignInCard(
-          syncManager = syncManager,
-          onSignIn = { startActivity(Intent(context, QuranSyncActivity::class.java)) }
-        )
-      }
-    }
-
     val bookmarksSwipeRefresh = view.findViewById<SwipeRefreshLayout>(R.id.bookmarks_swipe_refresh)
     this.bookmarksSwipeRefresh = bookmarksSwipeRefresh
     bookmarksSwipeRefresh.setOnRefreshListener { onRefreshBookmarks() }
@@ -92,19 +89,47 @@ class BookmarksFragment : Fragment(), QuranTouchListener {
     recyclerView.setItemAnimator(DefaultItemAnimator())
     this.recyclerView = recyclerView
 
+    val signInCardAdapter = SingleViewAdapter({ parent ->
+      ComposeView(parent.context).apply {
+        layoutParams = RecyclerView.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        setContent {
+          QuranTheme {
+            BookmarksSignInCard(
+              syncManager = syncManager,
+              onSignIn = { startActivity(QuranSyncActivity.signInIntent(context)) }
+            )
+          }
+        }
+      }
+    })
+    signInCardAdapter.isShown = syncManager.bookmarksSignInCardStateFlow.value != BookmarksSignInCardState.Hidden
+
     val bookmarksAdapter =
       QuranListAdapter(context, recyclerView, emptyArray(), true)
     bookmarksAdapter.setQuranTouchListener(this)
     this.bookmarksAdapter = bookmarksAdapter
-    recyclerView.setAdapter(bookmarksAdapter)
 
-    val emptyStateView = view.findViewById<ComposeView>(R.id.bookmarks_empty_state)
-    emptyStateView.setContent {
-      QuranTheme {
-        BookmarksEmptyState()
+    val emptyStateAdapter = SingleViewAdapter(
+      createView = { parent ->
+        ComposeView(parent.context).apply {
+          setContent {
+            QuranTheme {
+              BookmarksEmptyState()
+            }
+          }
+        }
+      },
+      // centered in the list, or just below the sign-in card
+      bindView = { view ->
+        val belowCard = signInCardAdapter.isShown
+        view.layoutParams = RecyclerView.LayoutParams(MATCH_PARENT, if (belowCard) WRAP_CONTENT else MATCH_PARENT)
+        val padding = if (belowCard) (48 * view.resources.displayMetrics.density).toInt() else 0
+        view.updatePadding(top = padding, bottom = padding)
       }
-    }
-    this.emptyStateView = emptyStateView
+    )
+    emptyStateAdapter.isShown = false
+    this.emptyStateAdapter = emptyStateAdapter
+    recyclerView.setAdapter(ConcatAdapter(signInCardAdapter, bookmarksAdapter, emptyStateAdapter))
 
     ViewCompat.setOnApplyWindowInsetsListener(
       recyclerView
@@ -124,6 +149,16 @@ class BookmarksFragment : Fragment(), QuranTouchListener {
     }
     viewLifecycleOwner.lifecycleScope.launch {
       viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        // a zero-height first item makes the list look scrolled, which blocks pull-to-refresh
+        launch {
+          syncManager.bookmarksSignInCardStateFlow.collect { state ->
+            val shown = state != BookmarksSignInCardState.Hidden
+            if (signInCardAdapter.isShown != shown) {
+              signInCardAdapter.isShown = shown
+              emptyStateAdapter.notifyItemRangeChanged(0, emptyStateAdapter.itemCount)
+            }
+          }
+        }
         combine(
           syncManager.canTriggerSyncFlow,
           syncManager.syncNowInProgress,
@@ -153,7 +188,7 @@ class BookmarksFragment : Fragment(), QuranTouchListener {
     bookmarksSwipeRefresh = null
     recyclerView = null
     bookmarksAdapter = null
-    emptyStateView = null
+    emptyStateAdapter = null
     super.onDestroyView()
   }
 
@@ -240,12 +275,12 @@ class BookmarksFragment : Fragment(), QuranTouchListener {
     return super.onOptionsItemSelected(item)
   }
 
-  fun onNewRawData(rawItems: BookmarkRawResult) {
-    val items = bookmarkUIConverter?.convertToUIResult(requireContext(), rawItems)
+  override fun onNewRawData(rawItems: BookmarkRawResult) {
+    val items = bookmarkUIConverter.convertToUIResult(requireContext(), rawItems)
 
     val bookmarksAdapter = bookmarksAdapter
     val bookmarkPresenter = bookmarkPresenter
-    if (bookmarksAdapter != null && items != null) {
+    if (bookmarksAdapter != null) {
       if (bookmarksContextualModePresenter.isInActionMode()) {
         bookmarksContextualModePresenter.finishActionMode()
       }
@@ -256,7 +291,7 @@ class BookmarksFragment : Fragment(), QuranTouchListener {
       )
       bookmarksAdapter.notifyDataSetChanged()
 
-      emptyStateView?.visibility = if (items.rows.isEmpty()) View.VISIBLE else View.GONE
+      emptyStateAdapter?.isShown = items.rows.isEmpty()
     }
   }
 

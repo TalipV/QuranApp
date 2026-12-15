@@ -2,15 +2,14 @@
 <resources>
   <string name="quran_sync_title">Synchronisation Quran.com</string>
   <string name="quran_sync_settings_category">Compte</string>
-  <string name="quran_sync_settings_summary">Signets, collections et historique de lecture</string>
   <string name="quran_sync_not_signed_in">Non connecté</string>
   <string name="quran_sync_signed_in">Connecté</string>
   <string name="quran_sync_loading">Connexion en cours</string>
-  <string name="quran_sync_login">Se connecter</string>
+  <string name="quran_sync_sign_in">Se connecter avec Quran ID</string>
+  <string name="quran_sync_entry_title">Emportez votre Coran partout avec vous</string>
+  <string name="quran_sync_entry_subtitle">Synchronisez votre parcours dans l’application Coran, sur Quran.com et dans d’autres applications connectées.</string>
+  <string name="quran_sync_footnote">Un compte gratuit de la Quran Foundation, l’organisation à but non lucratif derrière Quran.com</string>
   <string name="quran_sync_action_error">Impossible de mettre à jour la synchronisation pour le moment.</string>
-  <string name="quran_sync_bookmarks_cta_title">Synchronisez vos signets partout</string>
-  <string name="quran_sync_bookmarks_cta_subtitle">Accédez-y depuis n\'importe quel appareil, à tout moment</string>
-  <string name="quran_sync_bookmarks_cta_button">Se connecter avec Quran.com</string>
   <string name="quran_sync_bookmarks_cta_dismiss">Ignorer</string>
   <string name="quran_sync_account_title">Compte et synchronisation</string>
   <string name="quran_sync_activity_title">Activité de synchronisation</string>
@@ -127,4 +126,12 @@
   <string name="quran_sync_held_edit_accessibility">Modifier, %1$s</string>
   <string name="quran_sync_rename">Renommer</string>
   <string name="quran_sync_bookmark_name">Nom du signet %1$s</string>
+  <string name="quran_welcome_title">Votre Coran, connecté</string>
+  <string name="quran_welcome_every_device_title">Là où vous en êtes, sur chaque appareil</string>
+  <string name="quran_welcome_every_device_subtitle">Retrouvez vos signets et votre progression de lecture sur votre téléphone, votre tablette et Quran.com</string>
+  <string name="quran_welcome_go_deeper_title">De la lecture à la compréhension</string>
+  <string name="quran_welcome_go_deeper_subtitle">Ouvrez la même ayah sur Quran.com pour lire son tafsir, des réflexions, des leçons et plus encore</string>
+  <string name="quran_welcome_not_now">Plus tard</string>
+  <string name="quran_welcome_orbit_phone">Téléphone</string>
+  <string name="quran_welcome_orbit_tablet">Tablette</string>
 </resources>
