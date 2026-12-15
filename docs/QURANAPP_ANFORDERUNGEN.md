@@ -106,6 +106,7 @@ Offen bleibt: Ayat, die selbst über einen Seitenumbruch gehen, blättern erst m
 | L3 | **Geltungsbereich je Tracker:** ganzer Koran oder nur bestimmte Suren. Ein Tracker für bestimmte Suren erscheint beim Markieren nur in diesen Suren (z. B. ein „Suratul Kahf“-Tracker nicht in Al-Baqara). | 🧪 |
 | L4 | **Startseite kompakt:** Statt einer Karte je Tracker nur eine Zeile „Tracker“ (Anzahl, zuletzt benutzte Stelle); Antippen öffnet ein Pop-up mit allen Trackern (antippen = zur Stelle springen, „⋮“ = Menü). | 🧪 |
 | L5 | **Auf Anfang der Sure setzen:** Bei Trackern mit Suren-Bereich setzt ein Menüpunkt die Stelle mit einem Druck auf Aya 1 der (ersten) Sure im Bereich. | 🧪 |
+| L6 | **Seitenzahl im Dialog „Fortschritt merken in …“** (0.17.1): unter jedem Tracker steht neben Sure und Aya auch die Seite (z. B. „Fāṭir, Aya 39 · Seite 439“). | 🧪 |
 
 **Umsetzung (Stand 0.5.0):**
 - *Markieren:* Im Leser lange auf eine Aya tippen, in der Aya-Leiste das Fähnchen wählen. Der Dialog „Fortschritt merken in …“

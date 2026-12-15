@@ -151,7 +151,7 @@ object ReadingProgressDialogs {
     }
   }
 
-  /** Zweizeilig: Name, darunter klein die gemerkte Stelle (falls vorhanden). */
+  /** Zweizeilig: Name, darunter klein die gemerkte Stelle mit Seite (falls vorhanden). */
   private fun label(
     activity: Activity,
     tracker: ReadingProgressStore.Tracker,
@@ -162,6 +162,10 @@ object ReadingProgressDialogs {
       val start = text.length
       text.append("\n")
       text.append(activity.getString(R.string.quranapp_tracker_position, suraName(tracker.sura), tracker.ayah))
+      if (tracker.page > 0) {
+        text.append(" · ")
+        text.append(activity.getString(R.string.quranapp_tracker_page, tracker.page))
+      }
       text.setSpan(RelativeSizeSpan(0.8f), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
     return text
