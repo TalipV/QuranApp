@@ -14,6 +14,7 @@ import {
   ortBackend,
   type CheckerEvent,
   type Engine,
+  type LoadedModel,
   type EngineEvent,
   type ModelTier,
   type OrtModule,
@@ -55,18 +56,29 @@ export interface EngineInput {
   wordVerifier?: Uint8Array;
 }
 
-export async function buildEngine(input: EngineInput): Promise<Engine> {
+/** Engine mit abschaltbarem Wortprüfer (gilt ab der nächsten Sitzung). */
+export type BridgeEngine = Engine & { useWordVerifier(on: boolean): void };
+
+export async function buildEngine(input: EngineInput): Promise<BridgeEngine> {
   const tier = modelTier(input.tier);
   const backend = await ortBackend(input.ort, input.model, input.backendName, input.sessionOptions);
   const verifierSpec = MODEL_REGISTRY.verifier;
   const wordVerifier = input.wordVerifier && verifierSpec
     ? createWordVerifier(verifierSpec, await ortBackend(input.ort, input.wordVerifier, input.backendName, input.sessionOptions))
     : undefined;
-  return createEngine({
+  // Tilawa liest model.wordVerifier bei jedem Sitzungsstart: so lässt er sich ohne Neuladen ein- und ausschalten.
+  const model: LoadedModel = { manifest: tier.manifest, backend, supported: tier.supported, ...(wordVerifier && { wordVerifier }) };
+  const engine = createEngine({
     reference: loadReferenceIndex(input.reference),
     phrases: input.phrases,
-    model: { manifest: tier.manifest, backend, supported: tier.supported, ...(wordVerifier && { wordVerifier }) },
+    model,
     info: { tier: tier.tier, backend: input.backendName, modelRelease: tier.version, modelSha256: tier.sha256 },
+  });
+  return Object.assign(engine, {
+    useWordVerifier(on: boolean) {
+      if (on && wordVerifier) model.wordVerifier = wordVerifier;
+      else delete model.wordVerifier;
+    },
   });
 }
 
@@ -84,11 +96,15 @@ export const PRONUNCIATION_CLASSES = [
 ] as const;
 export type PronunciationClass = (typeof PRONUNCIATION_CLASSES)[number];
 
-/** Richtlinie der Sitzung: mit gewählten Aussprache-Klassen (leer = Aussprache-Modus aus). */
-export function sessionPolicy(pronunciation: readonly string[] = []): SessionPolicy {
+/**
+ * Richtlinie der Sitzung: mit gewählten Aussprache-Klassen (leer = Aussprache-Modus aus).
+ * [confirmNextWord]: Fehler beim nächsten Wort bestätigen (QuranApp-Standard) oder nach Tilawas 2,5 s.
+ */
+export function sessionPolicy(pronunciation: readonly string[] = [], confirmNextWord = true): SessionPolicy {
   const classes = pronunciation.filter((c): c is PronunciationClass =>
     (PRONUNCIATION_CLASSES as readonly string[]).includes(c));
-  return classes.length > 0 ? { ...SESSION_POLICY, pronunciation: { classes } } : SESSION_POLICY;
+  const base: SessionPolicy = confirmNextWord ? SESSION_POLICY : {};
+  return classes.length > 0 ? { ...base, pronunciation: { classes } } : base;
 }
 
 /** Unter dieser Sicherheit gilt eine Position noch nicht als erkannt. */

@@ -17,6 +17,7 @@ import {
   MODEL_TIERS,
   QuranWords,
   buildEngine,
+  type BridgeEngine,
   sessionPolicy,
   type BridgeEvent,
   type Passage,
@@ -98,9 +99,15 @@ interface BridgeConfig {
   memorization?: string[];
   /** Aussprache-/Tajwīd-Klassen; leer oder fehlend = Aussprache-Modus aus (nur im Korrekturmodus) */
   pronunciation?: string[];
+  /** Tilawa-v5-Wortprüfer im Aussprache-Modus (Standard: an) */
+  wordVerifier?: boolean;
+  /** QuranApp-Ergänzung: Madd schon vor 5 gemessenen natürlichen Madds prüfen (Standard: an) */
+  maddEarly?: boolean;
+  /** Fehler bestätigen: "next-word" (Standard) oder "delay" (Tilawa-Standard, 2,5 s) */
+  confirm?: "next-word" | "delay";
 }
 
-let engine: Engine | null = null;
+let engine: BridgeEngine | null = null;
 let quran: QuranWords | null = null;
 let session: TilawaSession | null = null;
 let pendingConfig: BridgeConfig | null = null;
@@ -137,9 +144,12 @@ function startSession(config: BridgeConfig): void {
   const passage: Passage | null = correction && expected
     ? { surah: expected.surah, fromAyah: expected.ayah, toAyah: Math.max(expected.ayah, expected.ayahEnd ?? expected.ayah) }
     : null;
+  engine.useWordVerifier(config.wordVerifier !== false);
+  (globalThis as { __quranappMaddEarly?: boolean }).__quranappMaddEarly = config.maddEarly !== false;
+  const nextWord = config.confirm !== "delay";
   const next = passage
-    ? engine.startMemorization(passage, sessionPolicy(config.pronunciation ?? []))
-    : engine.startFreeRecitation(sessionPolicy());
+    ? engine.startMemorization(passage, sessionPolicy(config.pronunciation ?? [], nextWord))
+    : engine.startFreeRecitation(sessionPolicy([], nextWord));
   const translator = new EventTranslator(quran, correction, passage, config.memorization ?? MEMORIZATION_CLASSES);
   next.subscribe((e) => forward(translator.translate(e)));
   session = next;

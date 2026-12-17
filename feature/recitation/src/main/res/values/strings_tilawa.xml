@@ -40,6 +40,14 @@
   <string name="tilawa_settings_pronunciation">Aussprache &amp; Tajwīd</string>
   <string name="tilawa_settings_pronunciation_on">Aussprache-Modus einschalten</string>
   <string name="tilawa_settings_pronunciation_note">Prüft die gewählten Regeln zusätzlich zu den Gedächtnisfehlern (nur im Korrekturmodus).</string>
+  <string name="tilawa_settings_confirm">Fehler melden</string>
+  <string name="tilawa_settings_confirm_next_word">Sobald das nächste Wort beginnt (schneller)</string>
+  <string name="tilawa_settings_confirm_delay">Nach 2,5 Sekunden (Tilawa-Standard, Zeit zum Selbstkorrigieren)</string>
+  <string name="tilawa_settings_methods">Prüfverfahren (Aussprache-Modus)</string>
+  <string name="tilawa_settings_word_verifier">Wortprüfer (Tilawa V5)</string>
+  <string name="tilawa_settings_word_verifier_note">Prüft Vokale, Konsonanten, Shadda und Tajwīd jedes fertigen Wortes mit einem eigenen kleinen Modell. Aus: das Hauptmodell urteilt allein.</string>
+  <string name="tilawa_settings_madd_early">Madd ab Aufnahmebeginn prüfen (QuranApp-Ergänzung)</string>
+  <string name="tilawa_settings_madd_early_note">Tilawa allein prüft Madds erst, nachdem es 5 natürliche Madds gehört hat.</string>
   <string name="tilawa_settings_save">Speichern</string>
   <string name="tilawa_settings_saved">Gespeichert – gilt ab dem nächsten Start des Mikrofons</string>
   <string name="tilawa_settings_reloading">Gespeichert – Modell wird neu geladen</string>

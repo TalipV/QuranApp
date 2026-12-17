@@ -10,6 +10,9 @@ import android.content.Context
  * - [memorization]: gemeldete Gedächtnisfehler (falsches/fehlendes/zusätzliches Wort, übersprungene Stelle).
  * - [pronunciationEnabled] / [pronunciation]: Aussprache-Modus an/aus und seine gewählten Klassen
  *   (die Auswahl bleibt erhalten, wenn er aus ist). Nur im Korrekturmodus.
+ * - [wordVerifier]: Tilawa-v5-Wortprüfer im Aussprache-Modus (prüft jedes Wort nochmals mit dem Audio davor/danach).
+ * - [maddEarly]: QuranApp-Ergänzung, Madd schon ab Aufnahmebeginn prüfen (Tilawa allein wartet auf 5 natürliche Madds).
+ * - [confirmNextWord]: Gedächtnisfehler beim nächsten Wort melden; sonst nach Tilawas 2,5 s.
  */
 class TilawaSettings(context: Context) {
 
@@ -19,6 +22,9 @@ class TilawaSettings(context: Context) {
     val memorization: Set<String>,
     val pronunciationEnabled: Boolean,
     val pronunciation: Set<String>,
+    val wordVerifier: Boolean = true,
+    val maddEarly: Boolean = true,
+    val confirmNextWord: Boolean = true,
   ) {
     /** An die Engine: gewählte Aussprache-Klassen, leer wenn der Aussprache-Modus aus ist. */
     val activePronunciation: Set<String> get() = if (pronunciationEnabled) pronunciation else emptySet()
@@ -32,6 +38,9 @@ class TilawaSettings(context: Context) {
     memorization = prefs.getStringSet(KEY_MEMORIZATION, null)?.toSet() ?: MEMORIZATION_CLASSES.toSet(),
     pronunciationEnabled = prefs.getBoolean(KEY_PRON_ENABLED, true),
     pronunciation = prefs.getStringSet(KEY_PRONUNCIATION, null)?.toSet() ?: PRONUNCIATION_CLASSES.toSet(),
+    wordVerifier = prefs.getBoolean(KEY_WORD_VERIFIER, true),
+    maddEarly = prefs.getBoolean(KEY_MADD_EARLY, true),
+    confirmNextWord = prefs.getBoolean(KEY_CONFIRM_NEXT_WORD, true),
   )
 
   fun save(values: Values) {
@@ -41,6 +50,9 @@ class TilawaSettings(context: Context) {
       .putStringSet(KEY_MEMORIZATION, values.memorization)
       .putBoolean(KEY_PRON_ENABLED, values.pronunciationEnabled)
       .putStringSet(KEY_PRONUNCIATION, values.pronunciation)
+      .putBoolean(KEY_WORD_VERIFIER, values.wordVerifier)
+      .putBoolean(KEY_MADD_EARLY, values.maddEarly)
+      .putBoolean(KEY_CONFIRM_NEXT_WORD, values.confirmNextWord)
       .apply()
   }
 
@@ -64,5 +76,8 @@ class TilawaSettings(context: Context) {
     private const val KEY_MEMORIZATION = "memorization"
     private const val KEY_PRONUNCIATION = "pronunciation"
     private const val KEY_PRON_ENABLED = "pronunciationEnabled"
+    private const val KEY_WORD_VERIFIER = "wordVerifier"
+    private const val KEY_MADD_EARLY = "maddEarly"
+    private const val KEY_CONFIRM_NEXT_WORD = "confirmNextWord"
   }
 }

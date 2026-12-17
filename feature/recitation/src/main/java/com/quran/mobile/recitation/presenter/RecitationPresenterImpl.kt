@@ -231,6 +231,9 @@ class RecitationPresenterImpl @Inject constructor(
         "pronunciation",
         JSONArray(if (correctionMode) (settings?.activePronunciation ?: emptySet()).toList() else emptyList<String>())
       )
+      .put("wordVerifier", settings?.wordVerifier ?: true)
+      .put("maddEarly", settings?.maddEarly ?: true)
+      .put("confirm", if (settings?.confirmNextWord == false) "delay" else "next-word")
       .put(
         "expected", JSONObject()
           .put("surah", ayah.sura)

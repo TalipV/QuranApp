@@ -45,8 +45,9 @@ await mkdir(cache, { recursive: true });
   const duration = join(here, "node_modules", "@tilawa", "core", "dist", "engine", "duration.js");
   let src = await readFile(duration, "utf8");
   const from = "const median = unit.count >= this.minVowels ? unit.median() : null;";
-  const to = "const median = unit.count >= this.minVowels ? unit.median() : (s.kind === \"madd\" && this.rate.count >= this.minVowels ? 2 * this.rate.median() : null);";
-  if (!src.includes("2 * this.rate.median()")) {
+  // Abschaltbar über die App-Einstellung (globalThis.__quranappMaddEarly = false, setzt main.ts je Sitzung)
+  const to = "const median = unit.count >= this.minVowels ? unit.median() : (s.kind === \"madd\" && globalThis.__quranappMaddEarly !== false && this.rate.count >= this.minVowels ? 2 * this.rate.median() : null);";
+  if (!src.includes("__quranappMaddEarly")) {
     if (src.split(from).length === 2) {
       await writeFile(duration, src.replace(from, to));
       console.log("Tilawa-Patch (Madd-Maßstab) angewendet");

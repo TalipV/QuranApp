@@ -67,6 +67,17 @@ object TilawaSettingsDialog {
     }
     content.addView(modeGroup)
 
+    // Zeitpunkt der Fehlermeldung
+    content.addView(heading(R.string.tilawa_settings_confirm))
+    val confirmNext = radio(R.string.tilawa_settings_confirm_next_word)
+    val confirmDelay = radio(R.string.tilawa_settings_confirm_delay)
+    val confirmGroup = RadioGroup(activity).apply {
+      addView(confirmNext)
+      addView(confirmDelay)
+      check(if (current.confirmNextWord) confirmNext.id else confirmDelay.id)
+    }
+    content.addView(confirmGroup)
+
     // Gedächtnisfehler
     content.addView(heading(R.string.tilawa_settings_memorization))
     val memorizationBoxes = TilawaSettings.MEMORIZATION_CLASSES.associateWith { cls ->
@@ -92,13 +103,25 @@ object TilawaSettingsDialog {
       }.also { content.addView(it) }
     }
 
+    // Prüfverfahren des Aussprache-Modus
+    content.addView(heading(R.string.tilawa_settings_methods))
+    fun option(titleRes: Int, noteRes: Int, checked: Boolean) = CheckBox(activity).apply {
+      text = activity.getString(titleRes) + "\n" + activity.getString(noteRes)
+      isChecked = checked
+    }.also { content.addView(it) }
+    val wordVerifier = option(R.string.tilawa_settings_word_verifier, R.string.tilawa_settings_word_verifier_note, current.wordVerifier)
+    val maddEarly = option(R.string.tilawa_settings_madd_early, R.string.tilawa_settings_madd_early_note, current.maddEarly)
+
     // Aussprache-Klassen nur bei eingeschaltetem Aussprache-Modus und im Korrekturmodus bedienbar
     fun updateEnabled() {
       val correctionOn = modeGroup.checkedRadioButtonId == correction.id
       memorizationBoxes.values.forEach { it.isEnabled = correctionOn }
+      confirmGroup.children().forEach { it.isEnabled = correctionOn }
       pronunciationOn.isEnabled = correctionOn
       val classesOn = correctionOn && pronunciationOn.isChecked
       pronunciationBoxes.values.forEach { it.isEnabled = classesOn }
+      wordVerifier.isEnabled = classesOn
+      maddEarly.isEnabled = classesOn
     }
     modeGroup.setOnCheckedChangeListener { _, _ -> updateEnabled() }
     pronunciationOn.setOnCheckedChangeListener { _, _ -> updateEnabled() }
@@ -115,12 +138,17 @@ object TilawaSettingsDialog {
             memorization = memorizationBoxes.filterValues { it.isChecked }.keys,
             pronunciationEnabled = pronunciationOn.isChecked,
             pronunciation = pronunciationBoxes.filterValues { it.isChecked }.keys,
+            wordVerifier = wordVerifier.isChecked,
+            maddEarly = maddEarly.isChecked,
+            confirmNextWord = confirmGroup.checkedRadioButtonId == confirmNext.id,
           )
         )
       }
       .setNegativeButton(R.string.tilawa_cancel, null)
       .show()
   }
+
+  private fun RadioGroup.children(): List<View> = (0 until childCount).map { getChildAt(it) }
 
   /** Anzeigename einer Tilawa-Fehlerklasse (auch für Fehlerhinweise „pron_<klasse>“). */
   fun classLabel(cls: String): Int = when (cls.removePrefix("pron_")) {
