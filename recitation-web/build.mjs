@@ -19,14 +19,12 @@ await mkdir(cache, { recursive: true });
   const checker = join(here, "node_modules", "@tilawa", "core", "dist", "engine", "checker.js");
   let src = await readFile(checker, "utf8");
   if (!src.includes("sitePos")) {
+    // Tilawa 2.5: alle Aussprache-Urteile (Engine und v5-Wortprüfer) laufen über emitPronJudgment; die Lautposition
+    // steckt im Schlüssel der Stelle (d<pos>@…, gem<pos>, tafkheem<pos>, ghunna<pos>, qalqalah<pos>). Bei Vokal- und
+    // Konsonantenfehlern ganzer Wörter (w<wi>) ermittelt site.ts die Stelle aus erwartet/gehört.
     const edits = [
-      ["const report = (wi, key, judge) => {", "const report = (wi, key, judge, sitePos) => {"],
-      ["confidence: j.confidence, ...(occurrencesOn ? { occurrence } : {}),",
-        "confidence: j.confidence, ...(occurrencesOn ? { occurrence } : {}), ...(sitePos !== undefined ? { sitePos: sitePos - words[wi].start } : {}),"],
-      ["() => scoreDurationSlip(r, heads.stats(r.from >> 1, (r.to + 1) >> 1).confMean, cfg));",
-        "() => scoreDurationSlip(r, heads.stats(r.from >> 1, (r.to + 1) >> 1).confMean, cfg), r.ref);"],
-      ["() => scoreArticulatorySite(heads, head, label, winFrom, to, cfg));",
-        "() => scoreArticulatorySite(heads, head, label, winFrom, to, cfg), s.ref);"],
+      ["            ...(j.madd ? { madd: j.madd } : {}),\n        };",
+        "            ...(j.madd ? { madd: j.madd } : {}),\n            ...((m) => (m ? { sitePos: Number(m[1]) - words[wi].start } : {}))(/^(?:d|gem|tafkheem|ghunna|qalqalah)(\\d+)/.exec(key)),\n        };"],
     ];
     if (edits.every(([from]) => src.split(from).length === 2)) {
       for (const [from, to] of edits) src = src.replace(from, to);
@@ -98,6 +96,28 @@ for (const tierName of tierNames) {
   await copyFile(cached, join(out, `model-${tierName}.onnx`));
   inventories.add(tier.manifest.inventory);
   console.log(`Modell ${tierName}: ${tier.id}@${tier.version}`);
+}
+
+// Tilawa-v5-Wortprüfer (2,2 MB, ab 2.5.0): prüft im Aussprache-Modus jedes fertige Wort mit dem Umgebungs-Audio.
+// Für beide Stufen gleich, abgelegt als word-verifier.onnx.
+{
+  const v = MODEL_REGISTRY.verifier;
+  if (!v) throw new Error("Tilawa-Registry enthält keinen Wortprüfer mehr");
+  const url = `${DEFAULTS.assetBase}${v.base}${v.file}`;
+  const cached = join(cache, `${v.id}-${v.version}.onnx`);
+  const valid = async () => {
+    const bytes = await readFile(cached).catch(() => null);
+    return bytes !== null && createHash("sha256").update(bytes).digest("hex") === v.sha256;
+  };
+  if (!(await valid())) {
+    console.log(`Lade Wortprüfer ${v.id}@${v.version} (${(v.bytes / 1e6).toFixed(1)} MB) …`);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    await writeFile(cached, Buffer.from(await res.arrayBuffer()));
+    if (!(await valid())) throw new Error(`${url}: sha256 stimmt nicht`);
+  }
+  await copyFile(cached, join(out, "word-verifier.onnx"));
+  console.log(`Wortprüfer: ${v.id}@${v.version}`);
 }
 
 // Quran-Referenz passend zu den Modellen (Inventar aus dem Modell-Manifest) liegt im npm-Paket;

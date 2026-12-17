@@ -187,8 +187,12 @@ async function init(): Promise<void> {
       wasm: new URL("ort-wasm-simd-threaded.wasm", location.href).href,
     };
     post({ type: "loading" });
-    const [model, reference] = await Promise.all([
+    const [model, wordVerifier, reference] = await Promise.all([
       loadBuffer(`model-${TIER}.onnx`),
+      fetch("word-verifier.onnx").then(async (r) => {
+        if (!r.ok) throw new Error(`word-verifier.onnx: HTTP ${r.status}`);
+        return new Uint8Array(await r.arrayBuffer());
+      }),
       fetch("reference.json").then((r) => {
         if (!r.ok) throw new Error(`reference.json: HTTP ${r.status}`);
         return r.json() as Promise<ReferenceAsset>;
@@ -201,6 +205,7 @@ async function init(): Promise<void> {
       backendName: "onnxruntime-web/wasm",
       sessionOptions: { executionProviders: ["wasm"] },
       model,
+      wordVerifier,
       reference,
       phrases,
     });

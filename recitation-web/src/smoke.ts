@@ -26,6 +26,7 @@ import {
   PRONUNCIATION_CLASSES,
   SESSION_POLICY,
   buildEngine,
+  maddDetail,
   QuranWords,
   sessionPolicy,
   type BridgeEvent,
@@ -105,11 +106,14 @@ try {
   const q = words.phonemes(112, 1, 1);
   const kaf = describeSite("consonant_qaf_kaf", q, words.words(112, 1)![0], undefined, q, q.replace("ق", "ك"));
   check(kaf?.letterText === "Qāf (ق)" && kaf.detail === "klang wie Kāf (ك)", "Konsonantenfehler nennt Qāf → Kāf");
+  const madd = maddDetail({ held: 2.2, expected: { min: 4, max: 5 }, direction: "short", rule: "muttasil" });
+  check(madd === "Madd Muttaṣil zu kurz: ca. 2 statt 4–5 Ḥarakāt", `Madd-Hinweis mit Länge: ${madd}`);
 }
 
 for (const tier of MODEL_TIERS) {
   const model = new Uint8Array(readFileSync(join(assets, `model-${tier}.onnx`)));
-  const engine = await buildEngine({ tier, ort: ort as never, backendName: "onnxruntime-node", model, reference, phrases });
+  const wordVerifier = new Uint8Array(readFileSync(join(assets, "word-verifier.onnx")));
+  const engine = await buildEngine({ tier, ort: ort as never, backendName: "onnxruntime-node", model, wordVerifier, reference, phrases });
   console.log(`\n=== Modell ${tier}:`, engine.capabilities.modelVersion);
 
   // 1. Stille

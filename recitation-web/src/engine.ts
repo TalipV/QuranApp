@@ -9,6 +9,7 @@
 import {
   MODEL_REGISTRY,
   createEngine,
+  createWordVerifier,
   loadReferenceIndex,
   ortBackend,
   type CheckerEvent,
@@ -50,15 +51,21 @@ export interface EngineInput {
   model: Uint8Array;
   reference: ReferenceAsset;
   phrases: PhraseAsset;
+  /** Tilawa-v5-Wortprüfer (word-verifier.onnx) für den Aussprache-Modus; ohne ihn prüft nur das Hauptmodell. */
+  wordVerifier?: Uint8Array;
 }
 
 export async function buildEngine(input: EngineInput): Promise<Engine> {
   const tier = modelTier(input.tier);
   const backend = await ortBackend(input.ort, input.model, input.backendName, input.sessionOptions);
+  const verifierSpec = MODEL_REGISTRY.verifier;
+  const wordVerifier = input.wordVerifier && verifierSpec
+    ? createWordVerifier(verifierSpec, await ortBackend(input.ort, input.wordVerifier, input.backendName, input.sessionOptions))
+    : undefined;
   return createEngine({
     reference: loadReferenceIndex(input.reference),
     phrases: input.phrases,
-    model: { manifest: tier.manifest, backend, supported: tier.supported },
+    model: { manifest: tier.manifest, backend, supported: tier.supported, ...(wordVerifier && { wordVerifier }) },
     info: { tier: tier.tier, backend: input.backendName, modelRelease: tier.version, modelSha256: tier.sha256 },
   });
 }
@@ -344,6 +351,9 @@ export class EventTranslator {
         e.observed ?? "",
       )
       : null;
+    // Tilawa 2.5: Madd mit gemessener Länge, z. B. „Madd Muttaṣil zu kurz: ca. 2 statt 4–5 Ḥarakāt“
+    const madd = (e as CheckerEvent & { madd?: MaddInfo }).madd;
+    if (site && madd) site.detail = maddDetail(madd);
     return [{
       type: "correction_note",
       issue: {
@@ -366,4 +376,18 @@ export class EventTranslator {
       },
     }];
   }
+}
+
+interface MaddInfo { held: number; expected: { min: number; max: number }; direction: "short" | "long"; rule: string }
+
+const MADD_RULES: Record<string, string> = {
+  muttasil: "Muttaṣil", muttasil_waqf: "Muttaṣil", lazim: "Lāzim", aarid: "ʿĀriḍ", munfasil: "Munfaṣil",
+  leen: "Līn", tabii: "Ṭabīʿī",
+};
+
+export function maddDetail(m: MaddInfo): string {
+  const rule = MADD_RULES[m.rule] ? `Madd ${MADD_RULES[m.rule]}` : "Madd";
+  const range = m.expected.min === m.expected.max ? `${m.expected.min}` : `${m.expected.min}–${m.expected.max}`;
+  const held = Math.max(1, Math.round(m.held));
+  return `${rule} zu ${m.direction === "long" ? "lang" : "kurz"}: ca. ${held} statt ${range} Ḥarakāt`;
 }
