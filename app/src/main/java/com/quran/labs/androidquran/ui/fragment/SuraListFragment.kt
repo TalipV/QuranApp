@@ -34,8 +34,6 @@ import com.quran.labs.androidquran.ui.helpers.QuranRowFactory
 import com.quran.labs.androidquran.util.QuranSettings
 import com.quran.labs.androidquran.util.QuranUtils
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class SuraListFragment : Fragment(), QuranTouchListener {
@@ -83,23 +81,10 @@ class SuraListFragment : Fragment(), QuranTouchListener {
     }
 
     viewLifecycleOwner.lifecycleScope.launch {
-      val activity = activity as? QuranActivity ?: return@launch
-      var hadRecentPage = false
+      // QuranApp: kein automatischer Sprung zur Sure der zuletzt gelesenen Seite (Liste beginnt oben,
+      // weiterlesen über die Tracker). Upstream hatte das mit latestPageFlow wieder eingebaut.
       viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-        combine(activity.latestPageFlow, readingBookmarksDao.readingBookmarksFlow()) { page, bookmarks ->
-          updateReadingBookmarks(bookmarks)
-          // only a page change should change the scroll
-          page
-        }.distinctUntilChanged().collect { page ->
-          if (page != Constants.NO_PAGE) {
-            val sura = quranDisplayData.safelyGetSuraOnPage(page)
-            val juz = quranInfo.getJuzFromPage(page)
-            recyclerView.scrollToPosition(sura + juz - 1 + readingBookmarkOffset())
-          } else if (hadRecentPage) {
-            recyclerView.scrollToPosition(0)
-          }
-          hadRecentPage = page != Constants.NO_PAGE
-        }
+        readingBookmarksDao.readingBookmarksFlow().collect { bookmarks -> updateReadingBookmarks(bookmarks) }
       }
     }
 

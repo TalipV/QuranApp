@@ -10,9 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -103,20 +101,8 @@ class JuzListFragment : Fragment() {
 
     viewLifecycleOwner.lifecycleScope.launch {
       fetchJuz2List()
-      val activity = activity as? QuranActivity
-      if (activity != null) {
-        var hadRecentPage = false
-        viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-          activity.latestPageFlow.collect { page ->
-            if (page != Constants.NO_PAGE) {
-              recyclerView?.scrollToPosition((quranInfo.getJuzFromPage(page) - 1) * 9)
-            } else if (hadRecentPage) {
-              recyclerView?.scrollToPosition(0)
-            }
-            hadRecentPage = page != Constants.NO_PAGE
-          }
-        }
-      }
+      // QuranApp: kein automatischer Sprung zum Juz der zuletzt gelesenen Seite (Liste beginnt oben,
+      // weiterlesen über die Tracker). Upstream hatte das mit latestPageFlow wieder eingebaut.
     }
   }
 
