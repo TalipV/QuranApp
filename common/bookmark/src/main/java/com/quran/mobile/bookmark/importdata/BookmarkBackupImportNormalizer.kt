@@ -27,30 +27,25 @@ class BookmarkBackupImportNormalizer(
 
     data.bookmarks.forEach { bookmark ->
       val normalizedBookmark = normalizeBookmark(bookmark, sourcePageType) ?: return@forEach
-      val tagNames = bookmark.tags.mapNotNull { tagId ->
-        collectionState.nameForBackupTagId[tagId]
-      }
-      val collectionNames = if (normalizedBookmark.fromPageBookmark) {
-        collectionState.addIfAbsent(OldPageBookmarksCollection.NAME, normalizedBookmark.timestamp)
-        tagNames + OldPageBookmarksCollection.NAME
-      } else {
-        tagNames
-      }
       val state = bookmarkState.getOrPut(normalizedBookmark.suraAyah) { BookmarkState() }
-      if (bookmark.isFavorite != false) {
-        state.addFavorite(normalizedBookmark)
+      bookmark.tags.forEach { tagId ->
+        val name = collectionState.nameForBackupTagId[tagId] ?: return@forEach
+        val addedAt = bookmark.tagTimestamps?.get(tagId)?.legacyTimestampMillis()
+        state.addCollection(name, addedAt ?: normalizedBookmark.timestamp)
       }
-      collectionNames.forEach { name -> state.addCollection(name, normalizedBookmark.timestamp) }
+      if (normalizedBookmark.fromPageBookmark) {
+        // a bookmarked page isn't a Favorite
+        collectionState.addIfAbsent(OldPageBookmarksCollection.NAME, normalizedBookmark.timestamp)
+        state.addCollection(OldPageBookmarksCollection.NAME, normalizedBookmark.timestamp)
+      } else if (bookmark.isFavorite != false) {
+        val addedAt = bookmark.favoriteTimestamp?.legacyTimestampMillis()
+        state.addFavorite(addedAt ?: normalizedBookmark.timestamp)
+      }
     }
 
     return MobileSyncImportData(
-      bookmarks = bookmarkState.values.mapNotNull { state ->
-        val bookmark = state.favorite ?: return@mapNotNull null
-        MobileSyncImportBookmark(
-          sura = bookmark.suraAyah.sura,
-          ayah = bookmark.suraAyah.ayah,
-          timestampMillis = bookmark.timestamp
-        )
+      bookmarks = bookmarkState.mapNotNull { (suraAyah, state) ->
+        state.favoriteTimestamp?.let { MobileSyncImportBookmark(suraAyah.sura, suraAyah.ayah, it) }
       },
       collections = collectionState.collections.values.toList(),
       collectionBookmarks = bookmarkState.flatMap { (suraAyah, state) ->
@@ -168,26 +163,16 @@ class BookmarkBackupImportNormalizer(
   )
 
   private class BookmarkState {
-    var favorite: NormalizedBookmark? = null
+    var favoriteTimestamp: Long? = null
       private set
     val collectionTimestamps = linkedMapOf<String, Long>()
 
-    fun addFavorite(bookmark: NormalizedBookmark) {
-      // A direct ayah bookmark takes precedence over a converted legacy page bookmark.
-      val current = favorite
-      if (current == null ||
-        (current.fromPageBookmark && !bookmark.fromPageBookmark) ||
-        (current.fromPageBookmark == bookmark.fromPageBookmark && bookmark.timestamp > current.timestamp)
-      ) {
-        favorite = bookmark
-      }
+    fun addFavorite(timestamp: Long) {
+      favoriteTimestamp = maxOf(timestamp, favoriteTimestamp ?: timestamp)
     }
 
     fun addCollection(name: String, timestamp: Long) {
-      val current = collectionTimestamps[name]
-      if (current == null || timestamp > current) {
-        collectionTimestamps[name] = timestamp
-      }
+      collectionTimestamps[name] = maxOf(timestamp, collectionTimestamps[name] ?: timestamp)
     }
   }
 

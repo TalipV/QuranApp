@@ -14,7 +14,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.preference.PreferenceManager
-import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.Menu
@@ -72,6 +71,7 @@ import com.quran.labs.androidquran.common.audio.model.QariItem.Companion.fromQar
 import com.quran.labs.androidquran.common.audio.model.playback.AudioRequest
 import com.quran.labs.androidquran.common.audio.repository.AudioStatusRepository
 import com.quran.labs.androidquran.common.audio.repository.CurrentQariManager
+import com.quran.labs.androidquran.common.ui.core.BottomToastHost
 import com.quran.labs.androidquran.data.Constants
 import com.quran.labs.androidquran.data.QuranDataProvider
 import com.quran.labs.androidquran.data.QuranDisplayData
@@ -85,6 +85,7 @@ import com.quran.labs.androidquran.feature.reading.presenter.ReadingBookmarkChan
 import com.quran.labs.androidquran.feature.reading.presenter.ReadingBookmarkPresenter
 import com.quran.labs.androidquran.feature.reading.presenter.RecentPagePresenter
 import com.quran.labs.androidquran.feature.reading.presenter.recitation.PagerActivityRecitationPresenter
+import com.quran.labs.androidquran.model.bookmark.LegacyBookmarksMigrator
 import com.quran.labs.androidquran.presenter.data.QuranEventLogger
 import com.quran.labs.androidquran.presenter.translationlist.TranslationListPresenter
 import com.quran.labs.androidquran.service.AudioService
@@ -134,12 +135,14 @@ import com.quran.mobile.feature.ayahbookmark.readingbookmark.ReadingBookmarkShee
 import com.quran.mobile.feature.ayahbookmark.readingbookmark.di.ReadingBookmarkSheetWrapperInjector
 import com.quran.mobile.feature.ayahmenu.AyahMenuAction
 import com.quran.mobile.feature.ayahmenu.AyahMenuWrapper
+import com.quran.mobile.feature.ayahmenu.PageBookmarkWrapper
 import com.quran.mobile.feature.pagetheme.PageThemeSheetWrapper
 import com.quran.mobile.feature.qarilist.QariListWrapper
 import com.quran.mobile.feature.qarilist.di.QariListWrapperInjector
 import com.quran.mobile.feature.share.AyahShareText
 import com.quran.mobile.feature.share.AyahSharer
 import com.quran.mobile.feature.share.R as ShareR
+import com.quran.mobile.feature.sync.SignInReminder
 import com.quran.mobile.translation.model.LocalTranslation
 import com.quran.mobile.translation.verse.QuranAyahInfo
 import com.quran.page.common.data.QuranNaming
@@ -195,9 +198,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private var promptedForExtraDownload = false
   private var isFoldableDeviceOpenAndVertical = false
 
-  private var bookmarksMenuItem: MenuItem? = null
-  private var isCurrentPageReadingBookmarked = false
   private var readingBookmarkToastView: View? = null
+  private val bottomToastHost by lazy { BottomToastHost(this, audioStatusBar) }
 
   private var translationNames: Array<String> = emptyArray()
   private var translations: List<LocalTranslation>? = null
@@ -234,6 +236,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   @Inject lateinit var bookmarksDao: BookmarksDao
   @Inject lateinit var recentPagePresenter: RecentPagePresenter
   @Inject lateinit var readingBookmarkPresenter: ReadingBookmarkPresenter
+  @Inject lateinit var legacyBookmarksMigrator: LegacyBookmarksMigrator
+  @Inject lateinit var signInReminder: SignInReminder
   @Inject lateinit var quranSettings: QuranSettings
   @Inject lateinit var quranNaming: QuranNaming
   @Inject lateinit var quranScreenInfo: QuranScreenInfo
@@ -388,6 +392,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
       val pageIndex = quranInfo.getPositionFromPage(curPage, isDualPageVisible)
       viewPager.setCurrentItem(pageIndex)
+      supportInvalidateOptionsMenu()
     }
   }
 
@@ -422,6 +427,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     var page = -1
     isActionBarHidden = true
     if (savedInstanceState != null) {
+      // a restored reader skips QuranDataActivity
+      lifecycleScope.launch { legacyBookmarksMigrator.migrateIfNeeded() }
       Timber.d("non-null saved instance state!")
       page = savedInstanceState.getInt(LAST_READ_PAGE, -1)
       recentPagePresenter.restoreSessionId(savedInstanceState.getString(LAST_READING_SESSION_ID))
@@ -848,7 +855,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
     audioPresenter.bind(this)
     recentPagePresenter.bind(currentPageFlow)
-    readingBookmarkPresenter.bind(currentPageFlow, this)
+    readingBookmarkPresenter.bind(this)
 
     if (shouldReconnect) {
       foregroundDisposable.add(
@@ -1117,20 +1124,18 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       )
     )
 
-    // cache because invalidateOptionsMenu in a toolbar world always calls both
-    // onCreateOptionsMenu and onPrepareOptionsMenu, which can be expensive both
-    // due to inflation plus due to the search view specific setup work. we can
-    // directly modify the bookmark item using a reference to this instead.
-    bookmarksMenuItem = menu.findItem(R.id.favorite_item)
+    val bookmarkItem = menu.findItem(R.id.favorite_item)
+    (bookmarkItem.actionView as PageBookmarkWrapper).bind(
+      provider = this,
+      label = bookmarkItem.title.toString(),
+      targets = currentPageFlow.map { currentPageTarget() },
+      onShowOthers = ::showReadingBookmarkSheet
+    )
     return true
   }
 
   override fun onPrepareOptionsMenu(menu: Menu): Boolean {
     super.onPrepareOptionsMenu(menu)
-
-    if (bookmarksMenuItem != null) {
-      refreshBookmarksMenu()
-    }
 
     val quran = menu.findItem(R.id.goto_quran)
     val translation = menu.findItem(R.id.goto_translation)
@@ -1148,10 +1153,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
   override fun onOptionsItemSelected(item: MenuItem): Boolean {
     val itemId = item.itemId
-    if (itemId == R.id.favorite_item) {
-      showReadingBookmarkSheet(ReadingBookmarkTarget.Page(currentPage))
-      return true
-    } else if (itemId == R.id.goto_quran) {
+    if (itemId == R.id.goto_quran) {
       switchToQuran()
       return true
     } else if (itemId == R.id.goto_translation) {
@@ -1201,8 +1203,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       endAyahMode()
     }
     val page = currentPage
-    pagerAdapter.setQuranMode()
+    // set first, since shrinking the adapter can select another position
     showingTranslation = false
+    pagerAdapter.setQuranMode()
     onShowingTranslationBackCallback.isEnabled = false
     if (shouldUpdatePageNumber()) {
       val position = quranInfo.getPositionFromPage(page, true)
@@ -1395,33 +1398,12 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       }
   }
 
-  private fun refreshBookmarksMenu() {
-    refreshBookmarksMenu(isCurrentPageReadingBookmarked)
-  }
-
-  private fun refreshBookmarksMenu(isBookmarked: Boolean) {
-    val menuItem = bookmarksMenuItem
-    if (menuItem != null) {
-      menuItem.setIcon(if (isBookmarked) R.drawable.ic_favorite else R.drawable.ic_not_favorite)
-    } else {
-      supportInvalidateOptionsMenu()
-    }
-  }
-
-  override fun setPageReadingBookmarkSelected(isBookmarked: Boolean) {
-    isCurrentPageReadingBookmarked = isBookmarked
-    refreshBookmarksMenu(isBookmarked)
-  }
-
   override fun showReadingBookmarkChangedToast(
     change: ReadingBookmarkChange,
     isEducation: Boolean,
     onUndo: () -> Unit,
     onDismiss: () -> Unit
   ) {
-    val rootView = findViewById<ViewGroup>(android.R.id.content)
-    readingBookmarkToastView?.let { rootView.removeView(it) }
-
     val toastView = createReadingBookmarkToastView(
       this,
       change,
@@ -1431,41 +1413,11 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       onDismiss = onDismiss
     )
     readingBookmarkToastView = toastView
-    rootView.addView(
-      toastView,
-      FrameLayout.LayoutParams(
-        FrameLayout.LayoutParams.MATCH_PARENT,
-        FrameLayout.LayoutParams.WRAP_CONTENT,
-        Gravity.BOTTOM
-      )
-    )
-    // the sliding panel that hosts the rest of the reading UI claims every touch within its
-    // collapsed (audio bar) region for its own drag/tap handling, regardless of what's drawn on
-    // top of it there - so rather than fight that, sit the toast just above the audio bar (when
-    // one is visible, its own height already accounts for the navigation bar inset) or above the
-    // navigation bar directly (when it isn't, e.g. three-button navigation in edge-to-edge mode).
-    // side padding covers landscape three-button navigation and display cutouts.
-    ViewCompat.setOnApplyWindowInsetsListener(toastView) { view, windowInsets ->
-      val insets = windowInsets.getInsets(
-        WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
-      )
-      view.updatePadding(left = insets.left, right = insets.right)
-      val params = view.layoutParams as FrameLayout.LayoutParams
-      params.bottomMargin = if (audioStatusBar.isVisible) {
-        audioStatusBar.height
-      } else {
-        insets.bottom
-      }
-      view.layoutParams = params
-      windowInsets
-    }
-    ViewCompat.requestApplyInsets(toastView)
+    bottomToastHost.show(toastView)
   }
 
   override fun dismissReadingBookmarkChangedToast() {
-    readingBookmarkToastView?.let {
-      findViewById<ViewGroup>(android.R.id.content).removeView(it)
-    }
+    readingBookmarkToastView?.let(bottomToastHost::dismiss)
     readingBookmarkToastView = null
   }
 
@@ -1664,6 +1616,12 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     toggleActionBarVisibility(false)
   }
 
+  private fun currentPageTarget(): ReadingBookmarkTarget.Page {
+    val page = currentPage
+    val otherPage = (page + 1).takeIf { isDualPageVisible && quranInfo.isValidPage(it) }
+    return ReadingBookmarkTarget.Page(page, otherPage)
+  }
+
   private fun showReadingBookmarkSheet(target: ReadingBookmarkTarget) {
     val readingBookmarkSheetWrapper = ReadingBookmarkSheetWrapper(
       context = this,
@@ -1701,11 +1659,16 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   private fun showAyahBookmarkSheet(suraAyah: SuraAyah) {
-    val ayahBookmarkWrapper = AyahBookmarkWrapper(this, suraAyah) {
-      overlay.removeAllViews()
-      overlay.visibility = View.GONE
-      toggleActionBarVisibility(true)
-    }
+    val ayahBookmarkWrapper = AyahBookmarkWrapper(
+      context = this,
+      currentAyah = suraAyah,
+      onCollectionCreated = { signInReminder.showAfterCreatingCollection(this, bottomToastHost) },
+      onDismissed = {
+        overlay.removeAllViews()
+        overlay.visibility = View.GONE
+        toggleActionBarVisibility(true)
+      }
+    )
     overlay.removeAllViews()
     overlay.addView(
       ayahBookmarkWrapper,

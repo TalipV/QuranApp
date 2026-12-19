@@ -358,6 +358,47 @@ class BookmarkPresenterTest {
   }
 
   @Test
+  fun `grouped rows sort by when each ayah joined that collection`() {
+    fakeBookmarksDao.setTags(listOf(TAGS[0]))
+    fakeBookmarksDao.setBookmarks(
+      listOf(
+        Bookmark("bookmark-1", 2, 4, 2, 100, listOf("tag-1")),
+        Bookmark("bookmark-2", 46, 1, 502, 200, listOf("tag-1"))
+      )
+    )
+    fakeBookmarksDao.setAddedDate("bookmark-1", "tag-1", timestamp = 300)
+
+    val rows = getBookmarkResultAndValidate(
+      makeBookmarkPresenter(), BookmarkSortOrder.SORT_DATE_ADDED, groupByTags = true
+    ).rows.filterIsInstance<BookmarkRowData.BookmarkItem>()
+
+    assertThat(rows.filter { it.tagId == "tag-1" }.map { it.bookmark.id })
+      .containsExactly("bookmark-1", "bookmark-2").inOrder()
+    assertThat(rows.filter { it.tagId == "fake-default" }.map { it.bookmark.id })
+      .containsExactly("bookmark-2", "bookmark-1").inOrder()
+  }
+
+  @Test
+  fun `a sort order changed on another screen applies when the tab returns`() = runTest {
+    quranSettings.bookmarksGroupedByTags = false
+    fakeBookmarksDao.setBookmarks(
+      listOf(Bookmark("first", 2, 4, 2, 100), Bookmark("second", 46, 1, 502, 200))
+    )
+    val presenter = makeBookmarkPresenter()
+    suspend fun boundIds(): List<String> {
+      presenter.bind(view)
+      val rows = updates.receive().rows
+      presenter.unbind(view)
+      return rows.filterIsInstance<BookmarkRowData.BookmarkItem>().map { it.bookmark.id }
+    }
+
+    assertThat(boundIds()).containsExactly("second", "first").inOrder()
+    quranSettings.bookmarksSortOrder = BookmarkSortOrder.SORT_LOCATION
+    assertThat(boundIds()).containsExactly("first", "second").inOrder()
+    assertThat(presenter.getSortOrder()).isEqualTo(BookmarkSortOrder.SORT_LOCATION)
+  }
+
+  @Test
   fun `default collection is an ordinary header, listed above the named collections`() {
     fakeBookmarksDao.setTags(TAGS)
     fakeBookmarksDao.setBookmarks(AYAH_BOOKMARKS)
@@ -739,6 +780,42 @@ class BookmarkPresenterTest {
   }
 
   @Test
+  fun `old page bookmarks are explained until dismissed, however the list is grouped`() {
+    fakeBookmarksDao.setTags(TAGS + OLD_PAGE_BOOKMARKS)
+    fakeBookmarksDao.setBookmarks(listOf(AYAH_BOOKMARKS[0].copy(tags = listOf(OLD_PAGE_BOOKMARKS.id))))
+    val presenter = makeBookmarkPresenter()
+    presenter.toggleCollectionCollapsed(OLD_PAGE_BOOKMARKS.id)
+    val results = listOf(false, true).map { grouped ->
+      getBookmarkResultAndValidate(presenter, BookmarkSortOrder.SORT_DATE_ADDED, grouped)
+    }
+
+    // the collection can also come from another device
+    assertThat(results.map(presenter::oldPageBookmarksToExplain)).containsExactly(null, null)
+
+    quranSettings.offerOldPageBookmarksCard()
+    assertThat(results.map(presenter::oldPageBookmarksToExplain))
+      .containsExactly(OLD_PAGE_BOOKMARKS, OLD_PAGE_BOOKMARKS)
+
+    presenter.dismissOldPageBookmarksCard()
+    assertThat(results.map(presenter::oldPageBookmarksToExplain)).containsExactly(null, null)
+  }
+
+  @Test
+  fun `an empty or missing old page bookmarks collection is not explained`() {
+    quranSettings.offerOldPageBookmarksCard()
+    fakeBookmarksDao.setBookmarks(AYAH_BOOKMARKS)
+    val presenter = makeBookmarkPresenter()
+
+    for (tags in listOf(TAGS, TAGS + OLD_PAGE_BOOKMARKS)) {
+      fakeBookmarksDao.setTags(tags)
+      for (grouped in listOf(false, true)) {
+        val result = getBookmarkResultAndValidate(presenter, BookmarkSortOrder.SORT_DATE_ADDED, grouped)
+        assertThat(presenter.oldPageBookmarksToExplain(result)).isNull()
+      }
+    }
+  }
+
+  @Test
   fun `group by tags toggles setting`() {
     quranSettings.bookmarksGroupedByTags = true
     val presenter = makeBookmarkPresenter()
@@ -872,6 +949,7 @@ class BookmarkPresenterTest {
       Tag("tag-1", "Review"),
       Tag("tag-2", "Important")
     )
+    private val OLD_PAGE_BOOKMARKS = Tag("tag-3", "Old Page Bookmarks")
     private val AYAH_BOOKMARKS = listOf(
       Bookmark("bookmark-42", 46, 1, 502, 200, listOf("tag-1", "tag-2")),
       Bookmark("bookmark-2", 2, 4, 2, 100)

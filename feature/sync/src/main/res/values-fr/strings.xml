@@ -9,8 +9,10 @@
   <string name="quran_sync_entry_title">Emportez votre Coran partout avec vous</string>
   <string name="quran_sync_entry_subtitle">Synchronisez votre parcours dans l’application Coran, sur Quran.com et dans d’autres applications connectées.</string>
   <string name="quran_sync_footnote">Un compte gratuit de la Quran Foundation, l’organisation à but non lucratif derrière Quran.com</string>
+  <string name="quran_sync_reminder_collection_created">Collection créée</string>
+  <string name="quran_sync_reminder_subtitle">Connectez-vous pour la retrouver sur Quran.com et tous vos appareils.</string>
+  <string name="quran_sync_reminder_sign_in">Se connecter</string>
   <string name="quran_sync_action_error">Impossible de mettre à jour la synchronisation pour le moment.</string>
-  <string name="quran_sync_bookmarks_cta_dismiss">Ignorer</string>
   <string name="quran_sync_account_title">Compte et synchronisation</string>
   <string name="quran_sync_activity_title">Activité de synchronisation</string>
   <string name="quran_sync_activity_footer">Les %s dernières synchronisations sur cet appareil.</string>
@@ -108,18 +110,22 @@
   <string name="quran_sync_sign_out_held_waiting">%1$s, et %2$s</string>
   <plurals name="quran_sync_sign_out_pending">
     <item quantity="one">%1$s modification attend encore d’être synchronisée avec Quran.com.</item>
+    <item quantity="many">%1$s modifications attendent encore d’être synchronisées avec Quran.com.</item>
     <item quantity="other">%1$s modifications attendent encore d’être synchronisées avec Quran.com.</item>
   </plurals>
   <plurals name="quran_sync_sign_out_held">
     <item quantity="one">%1$s élément ne peut pas être synchronisé tant que vous ne l’avez pas corrigé.</item>
+    <item quantity="many">%1$s éléments ne peuvent pas être synchronisés tant que vous ne les avez pas corrigés.</item>
     <item quantity="other">%1$s éléments ne peuvent pas être synchronisés tant que vous ne les avez pas corrigés.</item>
   </plurals>
   <plurals name="quran_sync_sign_out_held_parent">
     <item quantity="one">%1$s élément ne peut pas être synchronisé tant que vous ne l’avez pas corrigé</item>
+    <item quantity="many">%1$s éléments ne peuvent pas être synchronisés tant que vous ne les avez pas corrigés</item>
     <item quantity="other">%1$s éléments ne peuvent pas être synchronisés tant que vous ne les avez pas corrigés</item>
   </plurals>
   <plurals name="quran_sync_sign_out_waiting">
     <item quantity="one">%1$s autre attendra jusque-là.</item>
+    <item quantity="many">%1$s autres attendront jusque-là.</item>
     <item quantity="other">%1$s autres attendront jusque-là.</item>
   </plurals>
   <string name="quran_sync_held_edit">Modifier</string>

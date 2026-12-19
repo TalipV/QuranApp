@@ -90,8 +90,7 @@
 
   <!-- Shown above search results when we receive a search request. -->
   <plurals name="search_results">
-    <item quantity="one">Satu hasil untuk \"%1$s\": </item>
-    <item quantity="other">%2$d hasil untuk \"%1$s\": </item>
+    <item quantity="other">%2$d hasil untuk \"%1$s\":</item>
   </plurals>
 
   <!-- m permissions stuff -->
@@ -259,7 +258,6 @@
   <string name="makki">Makki</string>
   <string name="madani">Madani</string>
   <plurals name="verses">
-    <item quantity="one">Satu ayat</item>
     <item quantity="other">%s ayat</item>
   </plurals>
 
@@ -293,10 +291,19 @@
   <string name="edit_tag">Ubah Label</string>
   <string name="new_tag">Label Baru</string>
   <plurals name="bookmark_tag_deleted">
-    <item quantity="one">Menghapus satu item</item>
     <item quantity="other">Menghapus %d item</item>
   </plurals>
   <string name="undo">Batal</string>
+
+  <!-- legacy bookmark migration -->
+  <string name="bookmark_migration_title">Tidak dapat memuat penanda Anda</string>
+  <string name="bookmark_migration_storage_title">Penyimpanan tidak cukup</string>
+  <string name="bookmark_migration_message">Penanda, label, dan riwayat baca dari sebelum pembaruan ini tidak dapat dimuat dan tidak akan disinkronkan sampai berhasil dimuat. Data asli Anda masih ada di perangkat ini.</string>
+  <string name="bookmark_migration_storage">Kosongkan sedikit ruang untuk memuat penanda, label, dan riwayat baca Anda. Data asli Anda masih ada di perangkat ini.</string>
+  <string name="bookmark_migration_damaged">Penanda, label, dan riwayat baca dari versi aplikasi sebelumnya tidak dapat dibaca. File aslinya masih ada di perangkat ini.</string>
+  <string name="bookmark_migration_on_restart">Kami akan mencoba lagi saat aplikasi dimulai ulang.</string>
+  <string name="bookmark_migration_done">Penanda Anda sudah kembali</string>
+  <string name="bookmark_migration_still_failing">Masih tidak dapat memuat penanda Anda</string>
 
   <!-- bookmarks empty state -->
   <string name="bookmarks_empty_title">Belum ada penanda</string>
@@ -308,6 +315,10 @@
 
   <string name="recent_pages">Halaman Terakhir</string>
   <string name="old_page_bookmarks">Penanda Halaman Lama</string>
+  <string name="old_page_bookmarks_card_title">Penanda halaman Anda ada di sini</string>
+  <string name="old_page_bookmarks_card_text">Setiap halaman yang Anda tandai kini menjadi ayat pertamanya, di %1$s. Untuk menyimpan posisi Anda saat membaca, gunakan penanda baca.</string>
+  <string name="old_page_bookmarks_card_open">Buka %1$s</string>
+  <string name="old_page_bookmarks_explanation">Disimpan dari penanda halaman Anda. Setiap halaman kini menjadi ayat pertamanya.</string>
 
   <!-- tag dialog -->
   <string name="tag_dlg_title">Label</string>

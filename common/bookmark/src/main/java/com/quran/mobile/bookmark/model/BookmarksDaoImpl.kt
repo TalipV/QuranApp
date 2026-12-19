@@ -289,12 +289,26 @@ class BookmarksDaoImpl(
     targetCollectionIds: Set<String>,
     timestamp: PlatformDateTime
   ): Boolean {
-    return bookmarksRepository.replaceAyahBookmarkCollections(
+    // replacing dates new collections by the ayah's oldest one, so add those first
+    val addedCollectionIds = collectionIdsFor(sura, ayah)
+      .let { current -> if (current.isEmpty()) emptySet() else targetCollectionIds - current }
+    addedCollectionIds.forEach { collectionId ->
+      collectionBookmarksRepository.addAyahBookmarkToCollection(collectionId, sura, ayah, timestamp)
+    }
+
+    val replaced = bookmarksRepository.replaceAyahBookmarkCollections(
       sura = sura,
       ayah = ayah,
       collectionIds = targetCollectionIds.toList(),
       timestamp = timestamp
     ).changed
+    return addedCollectionIds.isNotEmpty() || replaced
+  }
+
+  private suspend fun collectionIdsFor(sura: Int, ayah: Int): Set<String> {
+    return bookmarkCollectionsState.currentCollectionsWithBookmarks()
+      .filter { collection -> collection.bookmarks.any { it.sura == sura && it.ayah == ayah } }
+      .mapTo(mutableSetOf()) { collection -> collection.collection.id }
   }
 
   private suspend fun bookmarkCollectionData(): BookmarkCollectionData {
@@ -319,16 +333,15 @@ class BookmarksDaoImpl(
     val tagMembershipsByBookmarkId = membershipsByBookmarkId.mapValues { (_, memberships) ->
       memberships.associateBy { membership -> membership.collectionId }
     }
+    // An ayah is dated by its earliest membership: highlight colors aren't in this list.
     val representativeMembershipsByBookmarkId = membershipsByBookmarkId.mapValues { (_, memberships) ->
-      memberships.maxBy { membership ->
-        membership.bookmarkLastUpdated.fromPlatform().toEpochMilliseconds()
-      }
+      memberships.minBy { membership -> membership.addedDate.fromPlatform().toEpochMilliseconds() }
     }
     val ayahBookmarksById = representativeMembershipsByBookmarkId
       .mapValues { (_, membership) -> membership.asAyahBookmark() }
     val bookmarks = representativeMembershipsByBookmarkId
       .map { (bookmarkId, bookmark) ->
-        toBookmark(bookmark, collectionIdsByBookmarkId[bookmarkId].orEmpty().toList(), quranInfo)
+        toBookmark(bookmark, tagMembershipsByBookmarkId[bookmarkId].orEmpty(), quranInfo)
       }
     return BookmarkCollectionData(
       bookmarks = bookmarks,
@@ -373,27 +386,29 @@ class BookmarksDaoImpl(
       sura = sura,
       ayah = ayah,
       id = bookmarkId,
-      lastUpdated = bookmarkLastUpdated,
-      addedDate = bookmarkAddedDate
+      lastUpdated = addedDate
     )
   }
 
   private fun toBookmark(
     bookmark: CollectionAyahBookmark,
-    tagIds: List<String>,
+    memberships: Map<String, CollectionAyahBookmark>,
     quranInfo: QuranInfo
   ): Bookmark {
-    val timestampSeconds = bookmark.bookmarkLastUpdated.fromPlatform().toEpochMilliseconds() / 1000
     val page = quranInfo.getPageFromSuraAyah(bookmark.sura, bookmark.ayah)
     return Bookmark(
       id = bookmark.bookmarkId,
       sura = bookmark.sura,
       ayah = bookmark.ayah,
       page = page,
-      timestamp = timestampSeconds,
-      tags = tagIds
+      timestamp = bookmark.addedSeconds(),
+      tags = memberships.keys.toList(),
+      tagTimestamps = memberships.mapValues { (_, membership) -> membership.addedSeconds() }
     )
   }
+
+  private fun CollectionAyahBookmark.addedSeconds(): Long =
+    addedDate.fromPlatform().toEpochMilliseconds() / 1000
 
   private fun sortBookmarks(bookmarks: List<Bookmark>, sortOrder: Int): List<Bookmark> {
     return when (sortOrder) {

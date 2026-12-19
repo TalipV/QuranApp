@@ -9,8 +9,10 @@
   <string name="quran_sync_entry_title">无论走到哪里，古兰经都与你同行</string>
   <string name="quran_sync_entry_subtitle">在古兰经应用、Quran.com 和其他已连接的应用中同步你的阅读历程。</string>
   <string name="quran_sync_footnote">由 Quran.com 背后的非营利组织 Quran Foundation 提供的免费账户</string>
+  <string name="quran_sync_reminder_collection_created">收藏集已创建</string>
+  <string name="quran_sync_reminder_subtitle">登录即可在 Quran.com 和你的所有设备上查看它。</string>
+  <string name="quran_sync_reminder_sign_in">登录</string>
   <string name="quran_sync_action_error">暂时无法更新同步。</string>
-  <string name="quran_sync_bookmarks_cta_dismiss">关闭</string>
   <string name="quran_sync_account_title">账户与同步</string>
   <string name="quran_sync_activity_title">同步记录</string>
   <string name="quran_sync_activity_footer">此设备上最近 %s 次同步。</string>
@@ -83,7 +85,7 @@
   <string name="quran_sync_run_trigger_sign_in">登录</string>
   <string name="quran_sync_run_sent">已发送 %s</string>
   <string name="quran_sync_run_received">已接收 %s</string>
-  <string name="quran_sync_run_held">已暂留 %s</string>
+  <string name="quran_sync_run_held">%s 项未同步</string>
   <string name="quran_sync_run_sending_paused">已暂停发送</string>
   <string name="quran_sync_run_stopped">已停止</string>
   <string name="quran_sync_run_up_to_date">已是最新</string>
