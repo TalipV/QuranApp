@@ -377,7 +377,7 @@ class RecitationPresenterImpl @Inject constructor(
   override fun onWordTapped(ayah: SuraAyah?, word: Int, rawX: Float, rawY: Float): Boolean {
     val activity = activity ?: return false
     val entries = if (ayah == null) emptyList() else state.history.value.filter { it.covers(ayah, word) }
-    if (entries.isEmpty()) {
+    if (ayah == null || entries.isEmpty()) {
       // daneben getippt: ein offenes Pop-up schließen (und sonst nichts tun)
       return MistakePopup.dismiss()
     }
