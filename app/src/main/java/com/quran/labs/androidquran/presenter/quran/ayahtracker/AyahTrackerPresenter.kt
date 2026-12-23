@@ -74,7 +74,7 @@ class AyahTrackerPresenter @Inject constructor(
   private val highlightsDao: HighlightsDao,
   private val readingBookmarksDao: ReadingBookmarksDao,
   private val audioStatusRepository: AudioStatusRepository,
-  recitationPresenter: RecitationPresenter,
+  private val recitationPresenter: RecitationPresenter,
   private val recitationEventPresenter: RecitationEventPresenter,
   private val recitationPopupPresenter: RecitationPopupPresenter,
   private val recitationHighlightsPresenter: RecitationHighlightsPresenter,
@@ -334,9 +334,11 @@ class AyahTrackerPresenter @Inject constructor(
         handleAyahSelection(event, eventType, page)
       }
     } else if (eventType == SINGLE_TAP && recitationEventPresenter.hasRecitationSession()) {
-      handleTap(event, eventType, page)
-      // QuranApp: Tippen blendet auch während einer Rezitation die Leisten ein/aus
-      readingEventPresenter.onClick()
+      // QuranApp: Antippen eines Fehlerwortes zeigt (bzw. schließt) die Erklärung als Pop-up
+      if (!handleTap(event, eventType, page)) {
+        // Tippen blendet auch während einer Rezitation die Leisten ein/aus
+        readingEventPresenter.onClick()
+      }
     } else {
       // normal click
       readingEventPresenter.onClick()
@@ -359,22 +361,30 @@ class AyahTrackerPresenter @Inject constructor(
     }
   }
 
+  /** true, wenn die Rezitation das Antippen übernommen hat (Fehler-Pop-up geöffnet oder geschlossen). */
   private fun handleTap(
     ev: MotionEvent,
     eventType: EventType,
     page: Int
-  ) {
+  ): Boolean {
+    var handled = false
+    var hit = false
     for (item in items) {
       val glyph = item.getGlyphForPosition(page, ev.x, ev.y) ?: continue
+      hit = true
 
       val portion = when (glyph) {
         is WordGlyph -> glyph.toAyahWord()
         is AyahEndGlyph -> glyph.ayah
         else -> glyph.ayah
       }
+      val word = if (glyph is WordGlyph) glyph.toAyahWord().wordPosition else 0
+      if (recitationPresenter.onWordTapped(glyph.ayah, word, ev.rawX, ev.rawY)) handled = true
 
       readingEventPresenter.onClick(portion)
     }
+    if (!hit && recitationPresenter.onWordTapped(null, -1, ev.rawX, ev.rawY)) handled = true
+    return handled
   }
 
   private fun handleLongPress(event: MotionEvent, eventType: EventType, page: Int) {

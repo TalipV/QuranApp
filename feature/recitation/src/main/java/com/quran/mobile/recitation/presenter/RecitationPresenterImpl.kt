@@ -14,7 +14,7 @@ import com.quran.data.model.SuraAyah
 import com.quran.mobile.recitation.R
 import com.quran.mobile.recitation.tilawa.TilawaEngine
 import com.quran.mobile.recitation.tilawa.TilawaEngineHolder
-import com.quran.mobile.recitation.tilawa.MistakeBanner
+import com.quran.mobile.recitation.tilawa.MistakePopup
 import com.quran.mobile.recitation.tilawa.MistakeHistoryDialog
 import com.quran.mobile.recitation.tilawa.TilawaRecitationState
 import com.quran.mobile.recitation.tilawa.TilawaSettings
@@ -159,6 +159,7 @@ class RecitationPresenterImpl @Inject constructor(
   }
 
   override fun endSession() {
+    MistakePopup.dismiss()
     pendingStart = null
     turnedPageAfter = null
     if (recitationEventPresenter.isListening()) engineHolder.current()?.stopRecording(flush = false)
@@ -344,44 +345,44 @@ class RecitationPresenterImpl @Inject constructor(
       val count = issue.optInt("words", 1).coerceAtLeast(1)
       (first until first + count).map { TilawaRecitationState.Mistake(ayah, it, kind) }
     }
-    val known = state.flow.value.mistakes.map { it.ayah to it.word }.toSet()
-    if (mistakes.all { (it.ayah to it.word) in known }) return
+    // derselbe Fehler (Stelle und Art) nur einmal; ein weiterer Fehler am selben Wort (z. B. Aussprache)
+    // wird zusätzlich festgehalten und erscheint im Pop-up des Wortes
+    val firstWord = mistakes.first().word
+    if (state.history.value.any { it.ayah == ayah && it.word == firstWord && it.kind == kind }) return
     state.addMistakes(mistakes)
 
-    val activity = activity ?: return
-    activity.window.decorView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-    val label = activity.getString(kindLabel(kind))
+    val activity = activity
+    activity?.window?.decorView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     val wordText = issue.optString("word_text")
-    val text = if (kind in AYAH_LEVEL_KINDS || wordText.isEmpty()) {
-      val withText = if (wordText.isEmpty()) label else "$label („$wordText“)"
-      activity.getString(R.string.tilawa_mistake, ayah.sura, ayah.ayah, withText)
-    } else if (mistakes.size > 1) {
-      activity.getString(
-        R.string.tilawa_mistake_words, ayah.sura, ayah.ayah,
-        mistakes.first().word, mistakes.last().word, wordText, label
-      )
-    } else {
-      activity.getString(R.string.tilawa_mistake_word, ayah.sura, ayah.ayah, mistakes.first().word, wordText, label)
-    }
     // Aussprache-Fehler: welcher Buchstabe (z. B. „2. Rā (ر) – zu hell gesprochen“), im Wort rot markiert
     val siteLetter = issue.optString("site_letter")
-    val detail = if (siteLetter.isNotEmpty()) "$siteLetter – ${issue.optString("site_detail")}" else null
-    val word = if (wordText.isNotEmpty()) {
-      MistakeBanner.highlighted(wordText, issue.optInt("site_hl_start", -1), issue.optInt("site_hl_end", -1))
-    } else {
-      null
-    }
-    MistakeBanner.show(activity, text, word, detail)
+    val detail = if (siteLetter.isNotEmpty()) "$siteLetter – ${issue.optString("site_detail")}" else ""
+    // QuranApp: kein Einblenden mehr über der Seite – das Wort wird rot markiert, Antippen zeigt die Erklärung
     state.addHistory(
       TilawaRecitationState.HistoryEntry(
         ayah = ayah,
-        word = mistakes.first().word,
+        word = firstWord,
         kind = kind,
         wordText = wordText,
-        detail = detail.orEmpty(),
+        detail = detail,
         atMillis = System.currentTimeMillis(),
+        words = mistakes.size,
+        hlStart = issue.optInt("site_hl_start", -1),
+        hlEnd = issue.optInt("site_hl_end", -1),
       )
     )
+  }
+
+  /** QuranApp: Antippen eines Wortes während der Rezitation – Fehler-Pop-up öffnen, wechseln oder schließen. */
+  override fun onWordTapped(ayah: SuraAyah?, word: Int, rawX: Float, rawY: Float): Boolean {
+    val activity = activity ?: return false
+    val entries = if (ayah == null) emptyList() else state.history.value.filter { it.covers(ayah, word) }
+    if (entries.isEmpty()) {
+      // daneben getippt: ein offenes Pop-up schließen (und sonst nichts tun)
+      return MistakePopup.dismiss()
+    }
+    MistakePopup.toggle(activity, ayah to word, entries, ::kindLabel, rawX, rawY)
+    return true
   }
 
   /** QuranApp: Fehlerhistorie (Knopf in der Rezitationsleiste); ein Eintrag springt zur Stelle. */

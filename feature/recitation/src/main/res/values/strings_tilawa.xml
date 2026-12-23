@@ -7,6 +7,7 @@
   <string name="tilawa_mode_tracking">Modus: nur Mitlesen</string>
   <string name="tilawa_mistake">Möglicher Fehler bei %1$d:%2$d: %3$s</string>
   <string name="tilawa_mistake_words">Möglicher Fehler bei %1$d:%2$d, Wörter %3$d–%4$d „%5$s“: %6$s</string>
+  <string name="tilawa_popup_position">Sure %1$d, Aya %2$d</string>
   <string name="tilawa_mistake_word">Möglicher Fehler bei %1$d:%2$d, Wort %3$d „%4$s“: %5$s</string>
   <string name="tilawa_kind_omission">Wort ausgelassen</string>
   <string name="tilawa_kind_substitution">anderes Wort</string>

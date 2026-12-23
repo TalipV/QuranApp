@@ -25,4 +25,11 @@ interface RecitationPresenter : Presenter<Activity> {
   /** QuranApp: laufende Aufnahme anhalten (Seite verlassen oder App im Hintergrund). */
   fun pauseRecitation() {}
 
+  /**
+   * QuranApp: Ein Wort der Seite wurde während einer Rezitation angetippt ([word] 1-basiert, [rawX]/[rawY]
+   * Bildschirmkoordinaten; 0 = Aya-Endzeichen, null-Aya = kein Wort getroffen). Liegt dort ein Fehler, zeigt die
+   * Rezitation seine Erklärung als Pop-up (erneutes Antippen schließt es). true = Antippen ist erledigt.
+   */
+  fun onWordTapped(ayah: SuraAyah?, word: Int, rawX: Float, rawY: Float): Boolean = false
+
 }

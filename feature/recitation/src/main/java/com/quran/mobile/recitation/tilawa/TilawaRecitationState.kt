@@ -40,7 +40,16 @@ class TilawaRecitationState @Inject constructor() {
     /** bei Aussprache-Fehlern z. B. „2. Rā (ر) – zu hell gesprochen“, sonst leer */
     val detail: String,
     val atMillis: Long,
-  )
+    /** Anzahl betroffener Wörter ab [word] */
+    val words: Int = 1,
+    /** betroffener Buchstabe in [wordText] (Zeichen [hlStart], [hlEnd]), -1 = keiner */
+    val hlStart: Int = -1,
+    val hlEnd: Int = -1,
+  ) {
+    /** Betrifft dieser Fehler das Wort [position] (1-basiert, 0 = Aya-Endzeichen) der Aya [at]? */
+    fun covers(at: SuraAyah, position: Int): Boolean =
+      ayah == at && (word < 0 || position in word until word + words.coerceAtLeast(1))
+  }
 
   private val _flow = MutableStateFlow(Snapshot())
   val flow: StateFlow<Snapshot> = _flow.asStateFlow()

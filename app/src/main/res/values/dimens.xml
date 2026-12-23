@@ -46,6 +46,4 @@
     -->
   
   <dimen name="quranapp_fab_margin">16dp</dimen>
-  <!-- QuranApp: Höhe des festen Bereichs für Fehlerhinweise während der Rezitation -->
-  <dimen name="recitation_notice_height">76dp</dimen>
 </resources>
