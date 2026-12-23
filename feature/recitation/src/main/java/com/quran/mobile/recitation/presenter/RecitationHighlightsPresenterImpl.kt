@@ -56,8 +56,8 @@ class RecitationHighlightsPresenterImpl @Inject constructor(
     val actions = buildList {
       TilawaHighlightTypes.all.forEach { add(HighlightAction.UnhighlightAll(it)) }
 
+      // QuranApp: nur das gerade rezitierte Wort markieren, nicht mehr die ganze Aya (Wunsch des Inhabers)
       snapshot.ayah?.let { ayah ->
-        add(HighlightAction.Highlight(HighlightInfo(ayah.sura, ayah.ayah, -1, TilawaHighlightTypes.AYAH, false)))
         if (snapshot.word > 0) {
           add(HighlightAction.Highlight(
             HighlightInfo(ayah.sura, ayah.ayah, snapshot.word, TilawaHighlightTypes.WORD, false)

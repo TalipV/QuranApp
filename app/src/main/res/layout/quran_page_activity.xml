@@ -13,10 +13,11 @@
       android:id="@+id/quran_pager"
       />
 
-  <FrameLayout
+  <LinearLayout
       android:id="@+id/toolbar_area"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
+      android:orientation="vertical"
       android:background="@color/toolbar"
       >
     <androidx.appcompat.widget.Toolbar
@@ -37,7 +38,27 @@
           android:visibility="gone"
           />
     </androidx.appcompat.widget.Toolbar>
-  </FrameLayout>
+
+    <!-- QuranApp: fester Bereich für Fehlerhinweise während einer Rezitation (überdeckt die Seite nicht;
+         die Seite liegt darunter). MistakeBanner findet ihn über das Tag. -->
+    <FrameLayout
+        android:id="@+id/recitation_notice_area"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/recitation_notice_height"
+        android:tag="quranapp_mistake_area"
+        android:visibility="gone"
+        >
+      <TextView
+          android:id="@+id/recitation_notice_empty"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_gravity="center"
+          android:text="@string/quranapp_recitation_notice_empty"
+          android:textColor="?android:attr/textColorSecondary"
+          android:textSize="13sp"
+          />
+    </FrameLayout>
+  </LinearLayout>
 
   <com.quran.mobile.feature.audiobar.AudioBarWrapper
       android:id="@+id/audio_area"

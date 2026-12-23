@@ -635,9 +635,26 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         { isActive: Boolean ->
           onEndSessionBackCallback.isEnabled = isActive
           if (isActive) toggleActionBarVisibility(true)
+          showRecitationNoticeArea(isActive)
         },
         { isActive: Boolean -> if (isActive) toggleActionBarVisibility(true) }
       ))
+  }
+
+  /**
+   * QuranApp: Während einer Rezitation liegt unter der Titelleiste ein fester Bereich für Fehlerhinweise
+   * (auch ohne Fehler), damit sie die Seite nicht überdecken. Die Seite rückt darunter (siehe keepPageBetweenBars).
+   */
+  private fun showRecitationNoticeArea(show: Boolean) {
+    val area = findViewById<ViewGroup>(R.id.recitation_notice_area) ?: return
+    if (!show) {
+      // Hinweise der beendeten Rezitation entfernen, nur den Platzhaltertext behalten
+      for (i in area.childCount - 1 downTo 0) {
+        val child = area.getChildAt(i)
+        if (child.id != R.id.recitation_notice_empty) area.removeViewAt(i)
+      }
+    }
+    area.visibility = if (show) View.VISIBLE else View.GONE
   }
 
   private fun registerBackPressedCallbacks() {
