@@ -47,5 +47,8 @@ Gleiches Schema wie im Repository TalipV/PrayerTimeEngine:
 
 - Brücke und Tests liegen in `recitation-web/` (siehe dortiges README).
 - `npm run smoke` prüft die Engine mit echtem Modell und echter Rezitation und läuft im CI vor dem APK-Build.
+- `npm run regress` (nicht im CI, einige Minuten) prüft, was die App heute kann, unabhängig vom Innenleben der Engine:
+  gekürzter Madd Muttaṣil wird mit Buchstabe und Länge gemeldet (und ob der eigene Madd-Patch noch nötig ist),
+  Fehlalarme bei korrekter Rezitation, Schalter der App. Vor und nach jedem Tilawa-Generationswechsel (z. B. v6) laufen lassen.
 - Für lokale Tests hinter dem Agent-Proxy `NODE_USE_ENV_PROXY=1` setzen. Die Umgebung „QuranApp“ erlaubt
   `tilawa.dev` (Modell) und `everyayah.com` (Testaudio).

@@ -8,6 +8,8 @@ Läuft in einer unsichtbaren WebView (`TilawaEngine.kt`).
 - `npm run smoke` → prüft die Engine in Node mit dem echten Modell: Stille, freie Rezitation, Korrekturmodus,
   ausgelassene Aya (Testaudio: Al-Fātiḥa von everyayah.com; ohne Netz/ffmpeg wird dieser Teil übersprungen).
   Läuft auch im CI vor dem APK-Build.
+- `npm run regress` → Regressionstests (nicht im CI, einige Minuten): gekürzter Madd Muttaṣil mit Buchstabe und Länge,
+  Fehlalarme bei korrekter Rezitation (Wortprüfer an/aus), Schalter der App. Vor und nach einem Tilawa-Generationswechsel laufen lassen.
 - Hinter dem Agent-Proxy lokal: `NODE_USE_ENV_PROXY=1 npm run build`.
 
 ## Aufbau

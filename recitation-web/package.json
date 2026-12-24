@@ -6,7 +6,8 @@
   "description": "Tilawa (WebView) Bridge für QuranApp",
   "scripts": {
     "build": "node build.mjs",
-    "smoke": "esbuild src/smoke.ts --bundle --platform=node --format=esm --target=node20 --external:onnxruntime-node --outfile=.cache/smoke.mjs --log-level=warning && node .cache/smoke.mjs"
+    "smoke": "esbuild src/smoke.ts --bundle --platform=node --format=esm --target=node20 --external:onnxruntime-node --outfile=.cache/smoke.mjs --log-level=warning && node .cache/smoke.mjs",
+    "regress": "esbuild src/regress.ts --bundle --platform=node --format=esm --target=node20 --external:onnxruntime-node --outfile=.cache/regress.mjs --log-level=warning && node .cache/regress.mjs"
   },
   "dependencies": {
     "@tilawa/core": "2.5.1",
