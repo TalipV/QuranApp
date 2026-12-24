@@ -90,11 +90,12 @@ object MistakeHistoryDialog {
     pad: Int,
     onClick: () -> Unit,
   ): View {
-    val where = if (entry.word > 0) {
+    val place = if (entry.word > 0) {
       activity.getString(R.string.tilawa_history_where_word, entry.ayah.sura, entry.ayah.ayah, entry.word)
     } else {
       activity.getString(R.string.tilawa_history_where_ayah, entry.ayah.sura, entry.ayah.ayah)
     }
+    val where = if (entry.attempt > 1) "$place · ${activity.getString(R.string.tilawa_history_attempt, entry.attempt)}" else place
     return LinearLayout(activity).apply {
       orientation = LinearLayout.VERTICAL
       setPadding(pad, pad / 3, 0, pad / 3)

@@ -149,7 +149,10 @@ function detailFor(errorClass: string, holds: WordHolds | undefined, pos: number
       }
       return errorClass === "short_vowel" ? "falscher Vokal" : "Vokallänge prüfen";
     default:
-      return heard ? `klang wie ${LETTER_NAMES[base(heard)] ?? heard} (${base(heard)})` : "Aussprache prüfen";
+      if (!heard) return "Aussprache prüfen";
+      // gehört wurde ein Vokal statt eines Buchstabens (z. B. verkürzter Madd: ā → a)
+      if (heard in VOWEL_NAMES) return `klang wie ${VOWEL_NAMES[heard]}`;
+      return `klang wie ${LETTER_NAMES[base(heard)] ?? heard} (${base(heard)})`;
   }
 }
 

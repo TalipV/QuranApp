@@ -37,6 +37,8 @@ object MistakePopup {
     key: Pair<SuraAyah, Int>,
     entries: List<TilawaRecitationState.HistoryEntry>,
     kindLabel: (String) -> Int,
+    /** z. B. „Wird gerade wiederholt …“ oder „Beim 2. Versuch richtig“; null = nichts */
+    status: String?,
     rawX: Float,
     rawY: Float,
   ) {
@@ -67,9 +69,19 @@ object MistakePopup {
         textDirection = View.TEXT_DIRECTION_RTL
       }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
+    if (status != null) {
+      content.addView(TextView(activity).apply {
+        text = status
+        setTextColor(0xFFA5D6A7.toInt())
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        setTypeface(typeface, Typeface.BOLD)
+        setPadding(0, pad / 3, 0, 0)
+      })
+    }
     entries.forEach { entry ->
       content.addView(TextView(activity).apply {
-        text = activity.getString(kindLabel(entry.kind))
+        val label = activity.getString(kindLabel(entry.kind))
+        text = if (entry.attempt > 1) activity.getString(R.string.tilawa_popup_attempt, label, entry.attempt) else label
         setTextColor(0xFFFFFFFF.toInt())
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setTypeface(typeface, Typeface.BOLD)

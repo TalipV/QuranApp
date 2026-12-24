@@ -102,6 +102,9 @@ export function sessionPolicy(pronunciation: readonly string[] = [], confirmNext
   return classes.length > 0 ? { ...base, pronunciation: { classes } } : base;
 }
 
+/** Rücksprung: Hinweise zu den betroffenen Wörtern werden bis so viele ms (Sitzungsuhr) danach verworfen. */
+const JUMP_GRACE_AFTER_MS = 2_000;
+
 /** Unter dieser Sicherheit gilt eine Position noch nicht als erkannt. */
 const MIN_LOCK_CONFIDENCE = 0.5;
 
@@ -229,6 +232,13 @@ export class EventTranslator {
   private readonly reported = new Set<string>();
   /** Bestätigte Fehler, die vor der ersten bestätigten Stelle ankamen – werden danach geprüft. */
   private held: CheckerEvent[] = [];
+  /** Zeit (Sitzungsuhr) des zuletzt übersetzten Positions-Ereignisses */
+  private nowMs = 0;
+  /**
+   * Letzter Rücksprung: Wörter (fortlaufende Nummern), deren Hinweise bis [untilMs] verworfen werden – das
+   * abgebrochene Wort (und das danach, falls schon angefangen) und das Wort, bei dem neu eingesetzt wurde.
+   */
+  private jump: { words: Set<number>; untilMs: number } | null = null;
 
   /** Gemeldete Gedächtnisfehler-Klassen (Aussprache-Klassen filtert schon die Engine). */
   private readonly memorization: ReadonlySet<string>;
@@ -254,6 +264,7 @@ export class EventTranslator {
   }
 
   private position(e: PositionEvent): BridgeEvent[] {
+    this.nowMs = e.timeMs;
     const best = e.observed[0];
     if (!best) return [];
     const rival = e.observed.slice(1).find((c) => !this.passage || this.inPassage(c.word));
@@ -322,6 +333,7 @@ export class EventTranslator {
   /** [from]: Beginn einer gerade bestätigten neuen Stelle – ab dort gilt sie (rückwirkend). */
   private accept(w: WordRef, g: number, from?: WordRef): BridgeEvent[] {
     this.pending = null;
+    this.onJumpBack(g, from ? this.quran.index(from) : g);
     this.current = g;
     if (!this.firstLock) this.firstLock = { ...(from ?? w) };
     const out: BridgeEvent[] = [];
@@ -352,6 +364,20 @@ export class EventTranslator {
     return out;
   }
 
+  /**
+   * QuranApp: Rücksprung (z. B. nach einem bemerkten Fehler zu einer früheren Stelle zurück). Das abgebrochene Wort
+   * und das erste Wort nach dem Neueinsatz bewertet die Engine danach oft als falsch ausgesprochen (geprüft mit
+   * zusammengeschnittenen Aufnahmen; diese Hinweise kamen alle erst nach dem Sprung an): Hinweise dazu, die bis kurz
+   * nach dem Sprung eintreffen, werden verworfen. Schon vorher gemeldete bleiben (das kann der Fehler sein, wegen dem
+   * zurückgegangen wird); ob der neue Versuch stimmt, zeigt die App an.
+   */
+  private onJumpBack(g: number, target: number): void {
+    const current = this.current;
+    // auch ein Wort zurück zählt (Wort abgebrochen und neu angesetzt; oft meldet die Engine den Neueinsatz so)
+    if (current === null || g >= current) return;
+    this.jump = { words: new Set([current, current + 1, target]), untilMs: this.nowMs + JUMP_GRACE_AFTER_MS };
+  }
+
   private checker(e: CheckerEvent): BridgeEvent[] {
     if (!this.reportMistakes || e.state !== "confirmed" || this.reported.has(e.id)) return [];
     const kind = KIND[e.errorClass];
@@ -364,6 +390,9 @@ export class EventTranslator {
       return [];
     }
     if (before(e.location, this.firstLock) || !this.inPassage(e.location)) return [];
+    const g = this.quran.index(e.location);
+    const jump = this.jump;
+    if (jump && e.timeMs <= jump.untilMs && jump.words.has(g)) return [];
     this.reported.add(e.id);
     const { surah, ayah, word } = e.location;
     const wordText = this.quran.words(surah, ayah)?.[word - 1] ?? "";
@@ -381,7 +410,7 @@ export class EventTranslator {
     // Madd mit gemessener Länge, falls die Engine sie liefert (Tilawa 2.5; v6 meldet nur „zu kurz“)
     const madd = (e as CheckerEvent & { madd?: MaddInfo }).madd;
     if (site && madd) site.detail = maddDetail(madd);
-    return [{
+    const note: BridgeEvent = {
       type: "correction_note",
       issue: {
         surah,
@@ -401,7 +430,8 @@ export class EventTranslator {
         observed: e.observed ?? "",
         source: "tilawa",
       },
-    }];
+    };
+    return [note];
   }
 }
 

@@ -306,7 +306,15 @@ class RecitationPresenterImpl @Inject constructor(
   private fun onPosition(ayah: SuraAyah, word: Int) {
     val before = state.flow.value
     val changedAyah = before.ayah != ayah
+    // QuranApp: zurück zu einer früheren Stelle → markierte Fehler dort gelten als „wird wiederholt“
+    val previous = before.ayah
+    if (word > 0 && previous != null && before.word > 0 &&
+      (ayah < previous || (ayah == previous && word < before.word))
+    ) {
+      state.startRetry(ayah, word, previous, before.word)
+    }
     state.setPosition(ayah, word)
+    if (word > 0) state.onProgress(ayah, word, System.currentTimeMillis())
     if (changedAyah) {
       session?.onAyah(ayah)
       // blättert automatisch zur Seite der aktuellen Aya
@@ -343,10 +351,19 @@ class RecitationPresenterImpl @Inject constructor(
       val count = issue.optInt("words", 1).coerceAtLeast(1)
       (first until first + count).map { TilawaRecitationState.Mistake(ayah, it, kind) }
     }
-    // derselbe Fehler (Stelle und Art) nur einmal; ein weiterer Fehler am selben Wort (z. B. Aussprache)
-    // wird zusätzlich festgehalten und erscheint im Pop-up des Wortes
+    // derselbe Fehler (Stelle und Art) nur einmal je Versuch; ein weiterer Fehler am selben Wort (z. B. Aussprache)
+    // wird zusätzlich festgehalten und erscheint im Pop-up des Wortes. Wird die Stelle wiederholt (Markierung nicht
+    // mehr „aktiv“), zählt ein neuer Fehler als nächster Versuch.
     val firstWord = mistakes.first().word
-    if (state.history.value.any { it.ayah == ayah && it.word == firstWord && it.kind == kind }) return
+    val existing = state.mistakeAt(ayah, firstWord)
+    val attempt = when {
+      existing == null -> 1
+      existing.status == TilawaRecitationState.Status.ACTIVE -> existing.attempt
+      else -> existing.attempt + 1
+    }
+    if (state.history.value.any { it.ayah == ayah && it.word == firstWord && it.kind == kind && it.attempt == attempt }) {
+      return
+    }
     state.addMistakes(mistakes)
 
     val activity = activity
@@ -371,6 +388,7 @@ class RecitationPresenterImpl @Inject constructor(
         words = mistakes.size,
         hlStart = issue.optInt("site_hl_start", -1),
         hlEnd = issue.optInt("site_hl_end", -1),
+        attempt = attempt,
       )
     )
   }
@@ -383,7 +401,13 @@ class RecitationPresenterImpl @Inject constructor(
       // daneben getippt: ein offenes Pop-up schließen (und sonst nichts tun)
       return MistakePopup.dismiss()
     }
-    MistakePopup.toggle(activity, ayah to word, entries, ::kindLabel, rawX, rawY)
+    val mistake = state.mistakeAt(ayah, word)
+    val status = when (mistake?.status) {
+      TilawaRecitationState.Status.RETRYING -> activity.getString(R.string.tilawa_popup_retrying)
+      TilawaRecitationState.Status.CORRECTED -> activity.getString(R.string.tilawa_popup_corrected, mistake!!.attempt + 1)
+      else -> if ((mistake?.attempt ?: 1) > 1) activity.getString(R.string.tilawa_popup_again, mistake!!.attempt) else null
+    }
+    MistakePopup.toggle(activity, ayah to word, entries, ::kindLabel, status, rawX, rawY)
     return true
   }
 

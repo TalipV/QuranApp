@@ -6,4 +6,8 @@
   <color name="tilawa_word_night">#7764B5F6</color>
   <color name="tilawa_mistake">#FFD32F2F</color>
   <color name="tilawa_mistake_night">#FFFF6E6E</color>
+  <color name="tilawa_mistake_retrying">#FFEF9A9A</color>
+  <color name="tilawa_mistake_retrying_night">#FF9E5A5A</color>
+  <color name="tilawa_mistake_corrected">#FF2E7D32</color>
+  <color name="tilawa_mistake_corrected_night">#FF81C784</color>
 </resources>

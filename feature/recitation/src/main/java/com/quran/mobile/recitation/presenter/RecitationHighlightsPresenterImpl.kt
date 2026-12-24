@@ -66,9 +66,12 @@ class RecitationHighlightsPresenterImpl @Inject constructor(
       }
 
       snapshot.mistakes.forEach { mistake ->
-        add(HighlightAction.Highlight(
-          HighlightInfo(mistake.ayah.sura, mistake.ayah.ayah, mistake.word, TilawaHighlightTypes.MISTAKE, false)
-        ))
+        val type = when (mistake.status) {
+          TilawaRecitationState.Status.ACTIVE -> TilawaHighlightTypes.MISTAKE
+          TilawaRecitationState.Status.RETRYING -> TilawaHighlightTypes.MISTAKE_RETRYING
+          TilawaRecitationState.Status.CORRECTED -> TilawaHighlightTypes.MISTAKE_CORRECTED
+        }
+        add(HighlightAction.Highlight(HighlightInfo(mistake.ayah.sura, mistake.ayah.ayah, mistake.word, type, false)))
       }
 
       // Ausblenden nur während einer Sitzung, sonst bliebe die Seite leer

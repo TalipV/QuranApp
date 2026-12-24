@@ -11,6 +11,7 @@
  * 3. Korrekte Rezitation 2:19–23 im Korrekturmodus mit allen Aussprache-Regeln: keine Gedächtnisfehler,
  *    höchstens wenige Aussprache-Hinweise (Fehlalarm-Rate je 1.000 Wörter wird ausgegeben).
  * 4. Meldezeitpunkt „nach 2,5 s“ läuft ohne Fehler.
+ * 5. Rücksprung mitten im Wort: keine Hinweise zum abgebrochenen Wort und zum Neueinsatz; echter Fehler davor bleibt.
  *
  * Stand vor Tilawa v6 (npm 2.5.1, v3-Modelle + v5-Wortprüfer, eigene Patches), zum Vergleich:
  *   Muttaṣil gekürzt: lite 2/2, full 2/2 gemeldet (nur mit dem Madd-Patch), Original ohne Hinweis;
@@ -114,6 +115,7 @@ const wordCount2_19_23 = [19, 20, 21, 22, 23].reduce((n, a) => n + (words.words(
 const audio = new Map<string, Float32Array>();
 for (const m of MUTTASIL_2_20) audio.set(`${m.reciter}/2:20`, await load(m.reciter, ayahs2_20));
 for (const r of ["Husary_128kbps", "Minshawy_Murattal_128kbps"]) audio.set(`${r}/2:19-23`, await load(r, ayahs2_19_23));
+audio.set("Husary_128kbps/2:19", await load("Husary_128kbps", ["002019"]));
 
 for (const tier of MODEL_TIERS) {
   const engine = await buildEngine({
@@ -158,6 +160,24 @@ for (const tier of MODEL_TIERS) {
       check(pron.length <= 3, `${label}: höchstens 3 Aussprache-Hinweise (${pron.length})`);
       info(`${label}: ${(pron.length * 1000 / wordCount2_19_23).toFixed(1)} Aussprache-Fehlalarme je 1.000 Wörter`);
     }
+  }
+
+  // 5. Rücksprung (Husary, Aussprache an): Abbruch mitten im Wort und Neueinsatz früher → keine Hinweise zum
+  //    abgebrochenen Wort oder zum Wort des Neueinsatzes; ein echter Fehler vor dem Sprung bleibt gemeldet.
+  {
+    const a19 = audio.get("Husary_128kbps/2:19")!;
+    const a20 = audio.get("Husary_128kbps/2:20")!;
+    const ms = (x: Float32Array, f: number, t: number) => x.subarray(Math.round(f * 16), Math.round(t * 16));
+    const cat = (ps: Float32Array[]) => { const o = new Float32Array(ps.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of ps) { o.set(p, i); i += p.length; } return o; };
+    const sil = new Float32Array(16_000);
+    const at = (n: Record<string, unknown>[], ayah: number, word: number) => n.filter((x) => x.ayah === ayah && Number(x.word) + 1 === word);
+    const p = { surah: 2, fromAyah: 19, toAyah: 30 };
+    const j1 = await recite(engine, p, cat([a19, ms(a20, 0, 11_300), sil, a20]));
+    check(at(j1, 20, 6).length === 0 && at(j1, 20, 1).length === 0, `[${tier}] Abbruch in 2:20 Wort 6, zurück zum Aya-Anfang: keine Hinweise zu Wort 6/1 (${j1.filter((n) => n.ayah === 20).map(describe).join(" ; ") || "keine"})`);
+    const j2 = await recite(engine, p, cat([a19, ms(a20, 0, 19_000), ms(a20, 14_000, a20.length / 16)]));
+    check(at(j2, 20, 11).length === 0, `[${tier}] Abbruch in 2:20 Wort 11, zurück zu Wort 8: kein Hinweis zu Wort 11 (${j2.filter((n) => n.ayah === 20).map(describe).join(" ; ") || "keine"})`);
+    const real = await recite(engine, p, cat([a19, ms(a20, 0, 11_360), ms(a20, 11_760, 14_800), sil, a20]));
+    check(at(real, 20, 6).length > 0, `[${tier}] Muttaṣil gekürzt, dann zurück: Fehler an Wort 6 bleibt gemeldet (${at(real, 20, 6).map(describe).join(" ; ") || "keiner"})`);
   }
 
   // 4. Meldezeitpunkt „nach 2,5 s“ (Tilawa-Standard) läuft ebenfalls fehlerfrei
