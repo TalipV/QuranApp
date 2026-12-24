@@ -107,7 +107,9 @@ try {
   const kaf = describeSite("consonant_qaf_kaf", q, words.words(112, 1)![0], undefined, q, q.replace("ق", "ك"));
   check(kaf?.letterText === "Qāf (ق)" && kaf.detail === "klang wie Kāf (ك)", "Konsonantenfehler nennt Qāf → Kāf");
   const madd = maddDetail({ held: 2.2, expected: { min: 4, max: 5 }, direction: "short", rule: "muttasil" });
-  check(madd === "Madd Muttaṣil zu kurz: ca. 2 statt 4–5 Ḥarakāt", `Madd-Hinweis mit Länge: ${madd}`);
+  check(madd === "Madd Muttaṣil zu kurz: ca. 2,2 statt 4–5 Ḥarakāt", `Madd-Hinweis mit Länge: ${madd}`);
+  const arid = maddDetail({ held: 1.6, expected: { min: 2, max: 6 }, direction: "short", rule: "arid" });
+  check(arid.includes("ca. 1,6 statt 2–6"), `Madd-Länge nicht auf einen erlaubten Wert gerundet: ${arid}`);
 }
 
 for (const tier of MODEL_TIERS) {

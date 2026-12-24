@@ -6,7 +6,6 @@ import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -30,9 +29,13 @@ object MistakeBanner {
   /** Wort mit eingefärbtem Buchstaben [start, end) (außerhalb des Wortes = ohne Färbung). */
   fun highlighted(word: String, start: Int, end: Int): CharSequence {
     if (start < 0 || end <= start || end > word.length) return word
+    // Vokal- und Tajwīd-Zeichen des Buchstabens (Šadda, Fatḥa, Madda …) mitfärben, sonst wirken sie abgetrennt.
+    // Nur die Farbe ändern: Fett (bzw. jede Schriftänderung) im Wort zerlegt es in Stücke, und die arabischen
+    // Buchstaben verbinden sich nicht mehr.
+    var to = end
+    while (to < word.length && Character.getType(word[to]) == Character.NON_SPACING_MARK.toInt()) to++
     return SpannableString(word).apply {
-      setSpan(ForegroundColorSpan(HIGHLIGHT_COLOR), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-      setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+      setSpan(ForegroundColorSpan(HIGHLIGHT_COLOR), start, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
   }
 

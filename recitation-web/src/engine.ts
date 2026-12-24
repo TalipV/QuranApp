@@ -404,6 +404,7 @@ const MADD_RULES: Record<string, string> = {
 export function maddDetail(m: MaddInfo): string {
   const rule = MADD_RULES[m.rule] ? `Madd ${MADD_RULES[m.rule]}` : "Madd";
   const range = m.expected.min === m.expected.max ? `${m.expected.min}` : `${m.expected.min}–${m.expected.max}`;
-  const held = Math.max(1, Math.round(m.held));
+  // Auf ganze Ḥarakāt gerundet ergäbe z. B. 1,6 → „2 statt 2–6“; deshalb eine Nachkommastelle
+  const held = Math.max(0.5, m.held).toFixed(1).replace(".", ",").replace(/,0$/, "");
   return `${rule} zu ${m.direction === "long" ? "lang" : "kurz"}: ca. ${held} statt ${range} Ḥarakāt`;
 }
