@@ -44,16 +44,8 @@ object TilawaSettingsDialog {
       setText(textRes)
     }
 
-    // Modell
+    // Modell (Tilawa v6: nur eine Stufe, keine Wahl mehr)
     content.addView(heading(R.string.tilawa_settings_model))
-    val lite = radio(R.string.tilawa_settings_model_lite)
-    val full = radio(R.string.tilawa_settings_model_full)
-    val tierGroup = RadioGroup(activity).apply {
-      addView(lite)
-      addView(full)
-      check(if (current.tier == "full") full.id else lite.id)
-    }
-    content.addView(tierGroup)
     content.addView(note(R.string.tilawa_settings_model_note))
 
     // Modus
@@ -103,15 +95,6 @@ object TilawaSettingsDialog {
       }.also { content.addView(it) }
     }
 
-    // Prüfverfahren des Aussprache-Modus
-    content.addView(heading(R.string.tilawa_settings_methods))
-    fun option(titleRes: Int, noteRes: Int, checked: Boolean) = CheckBox(activity).apply {
-      text = activity.getString(titleRes) + "\n" + activity.getString(noteRes)
-      isChecked = checked
-    }.also { content.addView(it) }
-    val wordVerifier = option(R.string.tilawa_settings_word_verifier, R.string.tilawa_settings_word_verifier_note, current.wordVerifier)
-    val maddEarly = option(R.string.tilawa_settings_madd_early, R.string.tilawa_settings_madd_early_note, current.maddEarly)
-
     // Aussprache-Klassen nur bei eingeschaltetem Aussprache-Modus und im Korrekturmodus bedienbar
     fun updateEnabled() {
       val correctionOn = modeGroup.checkedRadioButtonId == correction.id
@@ -120,8 +103,6 @@ object TilawaSettingsDialog {
       pronunciationOn.isEnabled = correctionOn
       val classesOn = correctionOn && pronunciationOn.isChecked
       pronunciationBoxes.values.forEach { it.isEnabled = classesOn }
-      wordVerifier.isEnabled = classesOn
-      maddEarly.isEnabled = classesOn
     }
     modeGroup.setOnCheckedChangeListener { _, _ -> updateEnabled() }
     pronunciationOn.setOnCheckedChangeListener { _, _ -> updateEnabled() }
@@ -133,13 +114,11 @@ object TilawaSettingsDialog {
       .setPositiveButton(R.string.tilawa_settings_save) { _, _ ->
         onSaved(
           TilawaSettings.Values(
-            tier = if (tierGroup.checkedRadioButtonId == full.id) "full" else "lite",
+            tier = TilawaSettings.DEFAULT_TIER,
             correctionMode = modeGroup.checkedRadioButtonId == correction.id,
             memorization = memorizationBoxes.filterValues { it.isChecked }.keys,
             pronunciationEnabled = pronunciationOn.isChecked,
             pronunciation = pronunciationBoxes.filterValues { it.isChecked }.keys,
-            wordVerifier = wordVerifier.isChecked,
-            maddEarly = maddEarly.isChecked,
             confirmNextWord = confirmGroup.checkedRadioButtonId == confirmNext.id,
           )
         )
@@ -157,6 +136,8 @@ object TilawaSettingsDialog {
     "added_word" -> R.string.tilawa_kind_addition
     "skipped_passage" -> R.string.tilawa_kind_skipped_passage
     "short_vowel" -> R.string.tilawa_pron_short_vowel
+    "long_vowel" -> R.string.tilawa_pron_long_vowel
+    "vowel_length" -> R.string.tilawa_pron_vowel_length
     "missing_shadda" -> R.string.tilawa_pron_missing_shadda
     "madd_natural" -> R.string.tilawa_pron_madd
     "ghunna" -> R.string.tilawa_pron_ghunna
@@ -170,6 +151,10 @@ object TilawaSettingsDialog {
     "consonant_qaf_kaf" -> R.string.tilawa_pron_qaf_kaf
     "consonant_dhal_zay" -> R.string.tilawa_pron_dhal_zay
     "consonant_tha_sin" -> R.string.tilawa_pron_tha_sin
+    "consonant_zha_dhal" -> R.string.tilawa_pron_zha_dhal
+    "consonant_kha_ha" -> R.string.tilawa_pron_kha_ha
+    "consonant_shin_sin" -> R.string.tilawa_pron_shin_sin
+    "consonant_other" -> R.string.tilawa_pron_other
     else -> R.string.tilawa_kind_unclear_ayah
   }
 }

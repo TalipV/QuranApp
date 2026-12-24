@@ -9,7 +9,7 @@
 import {
   MODEL_REGISTRY,
   createEngine,
-  createWordVerifier,
+  createV6Verifier,
   loadReferenceIndex,
   ortBackend,
   type CheckerEvent,
@@ -20,19 +20,19 @@ import {
   type OrtModule,
   type PhraseAsset,
   type PositionEvent,
-  type ReferenceAsset,
+  type ReferenceAssetV6,
   type SessionPolicy,
   type WordRef,
 } from "@tilawa/core";
 
 import modelConfig from "./model.json";
-import { describeSite } from "./site";
+import { describeSite, type WordHolds } from "./site";
 
-export type TierName = "lite" | "full";
+export type TierName = "lite";
 
 /**
  * Mitgelieferte Modellstufen (src/model.json, von build.mjs als model-<stufe>.onnx abgelegt).
- * `lite` (25 MB) ist schneller, `full` (68 MB) etwas genauer; die App lässt wählen.
+ * Tilawa v6 (npm 3.x) gibt es nur noch als „lite“ (25,7 MB) plus Pflicht-Prüfer (verifier.onnx, 13,7 MB).
  */
 export const MODEL_TIERS = modelConfig.tiers as TierName[];
 export const DEFAULT_TIER = modelConfig.default as TierName;
@@ -50,35 +50,29 @@ export interface EngineInput {
   backendName: string;
   sessionOptions?: Record<string, unknown>;
   model: Uint8Array;
-  reference: ReferenceAsset;
+  /** Akustischer Prüfer von Tilawa v6 (verifier.onnx): bestätigt jeden Fehler, ohne ihn startet die Engine nicht. */
+  verifier: Uint8Array;
+  reference: ReferenceAssetV6;
   phrases: PhraseAsset;
-  /** Tilawa-v5-Wortprüfer (word-verifier.onnx) für den Aussprache-Modus; ohne ihn prüft nur das Hauptmodell. */
-  wordVerifier?: Uint8Array;
 }
 
-/** Engine mit abschaltbarem Wortprüfer (gilt ab der nächsten Sitzung). */
-export type BridgeEngine = Engine & { useWordVerifier(on: boolean): void };
-
-export async function buildEngine(input: EngineInput): Promise<BridgeEngine> {
+export async function buildEngine(input: EngineInput): Promise<Engine> {
   const tier = modelTier(input.tier);
   const backend = await ortBackend(input.ort, input.model, input.backendName, input.sessionOptions);
-  const verifierSpec = MODEL_REGISTRY.verifier;
-  const wordVerifier = input.wordVerifier && verifierSpec
-    ? createWordVerifier(verifierSpec, await ortBackend(input.ort, input.wordVerifier, input.backendName, input.sessionOptions))
-    : undefined;
-  // Tilawa liest model.wordVerifier bei jedem Sitzungsstart: so lässt er sich ohne Neuladen ein- und ausschalten.
-  const model: LoadedModel = { manifest: tier.manifest, backend, supported: tier.supported, ...(wordVerifier && { wordVerifier }) };
-  const engine = createEngine({
+  const verifierBackend = await ortBackend(input.ort, input.verifier, input.backendName, input.sessionOptions);
+  const model = {
+    manifest: tier.manifest,
+    backend,
+    supported: tier.supported,
+    verifier: createV6Verifier(MODEL_REGISTRY.verifier.manifest, verifierBackend),
+    gate: MODEL_REGISTRY.gate,
+    shift10ms: tier.manifest.shift10ms,
+  } as unknown as LoadedModel;
+  return createEngine({
     reference: loadReferenceIndex(input.reference),
     phrases: input.phrases,
     model,
     info: { tier: tier.tier, backend: input.backendName, modelRelease: tier.version, modelSha256: tier.sha256 },
-  });
-  return Object.assign(engine, {
-    useWordVerifier(on: boolean) {
-      if (on && wordVerifier) model.wordVerifier = wordVerifier;
-      else delete model.wordVerifier;
-    },
   });
 }
 
@@ -88,11 +82,12 @@ export const SESSION_POLICY: SessionPolicy = { confirm: { after: "next-word" } }
 /** Gedächtnisfehler, die die Engine erkennt (filtert die Brücke nach Einstellung). */
 export const MEMORIZATION_CLASSES = ["wrong_word", "omitted_word", "added_word", "skipped_passage"] as const;
 
-/** Aussprache-/Tajwīd-Klassen des Aussprache-Modus (Tilawa 2.2+, v3-Modelle). */
+/** Aussprache-/Tajwīd-Klassen des Aussprache-Modus (Tilawa v6). */
 export const PRONUNCIATION_CLASSES = [
-  "short_vowel", "missing_shadda", "madd_natural", "ghunna", "qalqalah", "tafkheem",
+  "short_vowel", "long_vowel", "vowel_length", "missing_shadda", "madd_natural", "ghunna", "qalqalah", "tafkheem",
   "consonant_h_ha", "consonant_ain_hamza", "consonant_sad_sin", "consonant_dad_dal",
   "consonant_ta_ta", "consonant_qaf_kaf", "consonant_dhal_zay", "consonant_tha_sin",
+  "consonant_zha_dhal", "consonant_kha_ha", "consonant_shin_sin", "consonant_other",
 ] as const;
 export type PronunciationClass = (typeof PRONUNCIATION_CLASSES)[number];
 
@@ -143,27 +138,43 @@ const INTRO_AYAHS = new Set([
 
 const isIntro = (w: WordRef) => INTRO_AYAHS.has(`${w.surah}:${w.ayah}`);
 
-/** Wörter des Quran aus der Referenz: Wortlaut je Aya und fortlaufende Wortnummer über alle Ayat. */
-export class QuranWords {
-  private readonly ayahs = new Map<string, { words: string[]; first: number; p: string; o: number[] }>();
+/** Ein Wort der Referenz: Uthmani-Text, Lautschrift (v6-Inventar) und Tajwīd-Markierungen je Laut. */
+interface RefWord { text: string; p: string; holds: WordHolds }
 
-  constructor(reference: ReferenceAsset) {
+/** Wörter des Quran aus der Referenz (ref-v6, gepackt): Wortlaut je Aya und fortlaufende Wortnummer über alle Ayat. */
+export class QuranWords {
+  private readonly ayahs = new Map<string, { words: RefWord[]; first: number }>();
+
+  constructor(reference: ReferenceAssetV6) {
     let index = 0;
-    for (const a of reference.ayahs) {
-      this.ayahs.set(`${a.s}:${a.a}`, { words: a.w, first: index, p: a.p, o: a.o });
-      index += a.w.length;
+    const dict = reference.dict ?? [];
+    for (const [s, a, wis] of reference.packedAyahs ?? []) {
+      const words = wis.map((wi): RefWord => {
+        const rec = dict[wi] as unknown as string[];
+        const p = rec[1] ?? "";
+        return { text: rec[0], p, holds: { gem: rec[2] || "", nasal: rec[3] || "", madd: rec[4] || "", qalqalah: rec[5] || "", tafkheem: rec[6] || "" } };
+      });
+      this.ayahs.set(`${s}:${a}`, { words, first: index });
+      index += words.length;
     }
   }
 
-  /** Lautschrift des Wortes (1-basiertes [word]) wie in der Engine, inklusive abschließendem „|“. */
+  private word(surah: number, ayah: number, word: number): RefWord | undefined {
+    return this.ayahs.get(`${surah}:${ayah}`)?.words[word - 1];
+  }
+
+  /** Lautschrift des Wortes (1-basiertes [word]) wie in der Engine (Inventar tilawa-hafs-v6-45). */
   phonemes(surah: number, ayah: number, word: number): string {
-    const a = this.ayahs.get(`${surah}:${ayah}`);
-    if (!a || word < 1 || word > a.o.length) return "";
-    return a.p.slice(a.o[word - 1], word < a.o.length ? a.o[word] : a.p.length);
+    return this.word(surah, ayah, word)?.p ?? "";
+  }
+
+  /** Tajwīd-Markierungen je Laut des Wortes (Šadda, Ghunna, Madd, Qalqala, Tafḫīm). */
+  holds(surah: number, ayah: number, word: number): WordHolds | undefined {
+    return this.word(surah, ayah, word)?.holds;
   }
 
   words(surah: number, ayah: number): string[] | undefined {
-    return this.ayahs.get(`${surah}:${ayah}`)?.words;
+    return this.ayahs.get(`${surah}:${ayah}`)?.words.map((w) => w.text);
   }
 
   /** Fortlaufende Nummer des Wortes (1-basiertes `word`), -1 wenn unbekannt. */
@@ -362,12 +373,12 @@ export class EventTranslator {
         e.errorClass,
         this.quran.phonemes(surah, ayah, word),
         wordText,
-        (e as CheckerEvent & { sitePos?: number }).sitePos,
+        this.quran.holds(surah, ayah, word),
         e.expected ?? "",
         e.observed ?? "",
       )
       : null;
-    // Tilawa 2.5: Madd mit gemessener Länge, z. B. „Madd Muttaṣil zu kurz: ca. 2 statt 4–5 Ḥarakāt“
+    // Madd mit gemessener Länge, falls die Engine sie liefert (Tilawa 2.5; v6 meldet nur „zu kurz“)
     const madd = (e as CheckerEvent & { madd?: MaddInfo }).madd;
     if (site && madd) site.detail = maddDetail(madd);
     return [{

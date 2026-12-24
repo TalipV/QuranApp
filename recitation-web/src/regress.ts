@@ -6,22 +6,28 @@
  * am Audio vorgenommenen Fehlern und den Ereignissen, die die Brücke an die App schickt.
  *
  * 1. Gekürzter Madd Muttaṣil (2:20, Wort 6 أَضَآءَ, aus der Aufnahme herausgeschnitten bis auf ~2 Ḥarakāt):
- *    a) wird als Aussprache-Fehler gemeldet, mit Buchstabe und Längenangabe (Buchstaben-Patch, Madd-Details),
- *    b) Info: auch ohne die QuranApp-Ergänzung „Madd ab Aufnahmebeginn“? (Falls ja, ist der Madd-Patch überflüssig.)
+ *    wird als Aussprache-Fehler gemeldet, mit Buchstabe und Madd-Art (und Länge, falls die Engine sie misst).
  * 2. Unveränderte Aufnahme 2:20: kein Madd-Hinweis.
  * 3. Korrekte Rezitation 2:19–23 im Korrekturmodus mit allen Aussprache-Regeln: keine Gedächtnisfehler,
  *    höchstens wenige Aussprache-Hinweise (Fehlalarm-Rate je 1.000 Wörter wird ausgegeben).
- * 4. Schalter der App: Wortprüfer aus/an und Meldezeitpunkt „nach 2,5 s“ laufen ohne Fehler.
+ * 4. Meldezeitpunkt „nach 2,5 s“ läuft ohne Fehler.
+ *
+ * Stand vor Tilawa v6 (npm 2.5.1, v3-Modelle + v5-Wortprüfer, eigene Patches), zum Vergleich:
+ *   Muttaṣil gekürzt: lite 2/2, full 2/2 gemeldet (nur mit dem Madd-Patch), Original ohne Hinweis;
+ *   Fehlalarme 2:19–23 mit Wortprüfer: Husary 0/0, Minshawy lite 2, full 1 (ohne Wortprüfer überall 0);
+ *   Rechenzeit Server für 208 s (Husary): lite 16–19 s, full 21–23 s.
+ * Tilawa v6 (npm 3.0.0, Lite + Prüfer), erster Lauf: Muttaṣil gekürzt Husary gemeldet, Alafasy nicht;
+ *   Fehlalarme 2:19–23: Husary 2, Minshawy 2 (alle Idġām über die Wortgrenze); 208 s in 25 s.
  *
  * Alles für jede mitgelieferte Modellstufe (src/model.json). Am Ende eine Übersicht; Exit-Code 1 bei Fehlschlägen.
  * Lokal hinter dem Agent-Proxy: NODE_USE_ENV_PROXY=1 npm run regress
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as ort from "onnxruntime-node";
-import type { ReferenceAsset, TilawaSession } from "@tilawa/core";
+import type { Engine, ReferenceAssetV6, TilawaSession } from "@tilawa/core";
 import phrases from "@tilawa/core/assets/phrases-v1.json";
 import {
   EventTranslator,
@@ -31,13 +37,12 @@ import {
   QuranWords,
   buildEngine,
   sessionPolicy,
-  type BridgeEngine,
   type BridgeEvent,
   type Passage,
 } from "./engine";
 
 const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "app", "src", "main", "assets", "recitation");
-const reference = JSON.parse(readFileSync(join(assets, "reference.json"), "utf8")) as ReferenceAsset;
+const reference = JSON.parse(readFileSync(join(assets, "reference.json"), "utf8")) as ReferenceAssetV6;
 const words = new QuranWords(reference);
 
 let failures = 0;
@@ -83,12 +88,10 @@ function cut(audio: Float32Array, fromMs: number, toMs: number): Float32Array {
   return out;
 }
 
-interface Options { wordVerifier?: boolean; maddEarly?: boolean; confirmNextWord?: boolean }
+interface Options { confirmNextWord?: boolean }
 
 /** Eine Sitzung wie in der App (Korrekturmodus, alle Gedächtnis- und Aussprache-Klassen, Schalter wie [opts]). */
-async function recite(engine: BridgeEngine, passage: Passage, audio: Float32Array, opts: Options = {}) {
-  engine.useWordVerifier(opts.wordVerifier !== false);
-  (globalThis as { __quranappMaddEarly?: boolean }).__quranappMaddEarly = opts.maddEarly !== false;
+async function recite(engine: Engine, passage: Passage, audio: Float32Array, opts: Options = {}) {
   const session: TilawaSession = engine.startMemorization(passage, sessionPolicy([...PRONUNCIATION_CLASSES], opts.confirmNextWord !== false));
   const translator = new EventTranslator(words, true, passage, MEMORIZATION_CLASSES);
   const events: BridgeEvent[] = [];
@@ -113,11 +116,10 @@ for (const m of MUTTASIL_2_20) audio.set(`${m.reciter}/2:20`, await load(m.recit
 for (const r of ["Husary_128kbps", "Minshawy_Murattal_128kbps"]) audio.set(`${r}/2:19-23`, await load(r, ayahs2_19_23));
 
 for (const tier of MODEL_TIERS) {
-  const verifierPath = join(assets, "word-verifier.onnx");
   const engine = await buildEngine({
     tier, ort: ort as never, backendName: "onnxruntime-node",
     model: new Uint8Array(readFileSync(join(assets, `model-${tier}.onnx`))),
-    ...(existsSync(verifierPath) && { wordVerifier: new Uint8Array(readFileSync(verifierPath)) }),
+    verifier: new Uint8Array(readFileSync(join(assets, "verifier.onnx"))),
     reference, phrases,
   });
   console.log(`\n=== Modell ${tier}: ${engine.capabilities.modelVersion}`);
@@ -134,10 +136,8 @@ for (const tier of MODEL_TIERS) {
     console.log(`  ${m.reciter} gekürzt:`, withPatch.map(describe).join(" ; ") || "-");
     check(hit !== undefined, `[${tier}] ${m.reciter}: gekürzter Muttaṣil 2:20 wird gemeldet`);
     check(Boolean(hit?.site_letter), `[${tier}] ${m.reciter}: Hinweis nennt den Buchstaben (${hit?.site_letter ?? "-"})`);
-    check(/Ḥarakāt/.test(String(hit?.site_detail ?? "")), `[${tier}] ${m.reciter}: Hinweis nennt die Länge (${hit?.site_detail ?? "-"})`);
-
-    const withoutPatch = await recite(engine, passage2_20, shortened, { maddEarly: false });
-    info(`[${tier}] ${m.reciter}: ohne „Madd ab Aufnahmebeginn“ ${withoutPatch.some(isMadd) ? "trotzdem gemeldet (Patch evtl. überflüssig)" : "nicht gemeldet (Patch nötig)"}`);
+    check(/Muttaṣil/.test(String(hit?.site_detail ?? "")), `[${tier}] ${m.reciter}: Hinweis nennt die Madd-Art (${hit?.site_detail ?? "-"})`);
+    info(`[${tier}] ${m.reciter}: gekürzter Muttaṣil ${hit ? "gemeldet" : "NICHT gemeldet"}`);
 
     const clean = await recite(engine, passage2_20, original);
     check(!clean.some((n) => n.kind === "pron_madd_natural"), `[${tier}] ${m.reciter}: unveränderte 2:20 ohne Madd-Hinweis (${clean.map(describe).join(" ; ") || "keine Hinweise"})`);
@@ -146,13 +146,13 @@ for (const tier of MODEL_TIERS) {
   // 3. Fehlalarme bei korrekter Rezitation
   for (const reciter of ["Husary_128kbps", "Minshawy_Murattal_128kbps"]) {
     const a = audio.get(`${reciter}/2:19-23`)!;
-    for (const verifier of [true, false]) {
+    {
       const t0 = Date.now();
-      const notes = await recite(engine, passage2_19, a, { wordVerifier: verifier });
+      const notes = await recite(engine, passage2_19, a);
       const secs = (Date.now() - t0) / 1000;
       const memo = notes.filter((n) => !String(n.kind).startsWith("pron_"));
       const pron = notes.filter((n) => String(n.kind).startsWith("pron_"));
-      const label = `[${tier}] ${reciter} 2:19–23 (${wordCount2_19_23} Wörter, ${(a.length / 16000).toFixed(0)} s in ${secs.toFixed(0)} s), Wortprüfer ${verifier ? "an" : "aus"}`;
+      const label = `[${tier}] ${reciter} 2:19–23 (${wordCount2_19_23} Wörter, ${(a.length / 16000).toFixed(0)} s in ${secs.toFixed(0)} s)`;
       console.log(`  ${label}:`, notes.map(describe).join(" ; ") || "keine Hinweise");
       check(memo.length === 0, `${label}: keine Gedächtnisfehler`);
       check(pron.length <= 3, `${label}: höchstens 3 Aussprache-Hinweise (${pron.length})`);

@@ -12,50 +12,8 @@ const cache = join(here, ".cache");
 await mkdir(out, { recursive: true });
 await mkdir(cache, { recursive: true });
 
-// QuranApp-Patch für @tilawa/core: Aussprache-Fehler bekommen „sitePos“ (Lautposition im Wort), damit die App
-// den betroffenen Buchstaben benennen kann (z. B. „2. Rā zu hell“). Idempotent; passt eine künftige Tilawa-Version
-// nicht mehr, gibt es nur eine Warnung (die App nennt dann den Buchstaben nicht, alles andere läuft weiter).
-{
-  const checker = join(here, "node_modules", "@tilawa", "core", "dist", "engine", "checker.js");
-  let src = await readFile(checker, "utf8");
-  if (!src.includes("sitePos")) {
-    // Tilawa 2.5: alle Aussprache-Urteile (Engine und v5-Wortprüfer) laufen über emitPronJudgment; die Lautposition
-    // steckt im Schlüssel der Stelle (d<pos>@…, gem<pos>, tafkheem<pos>, ghunna<pos>, qalqalah<pos>). Bei Vokal- und
-    // Konsonantenfehlern ganzer Wörter (w<wi>) ermittelt site.ts die Stelle aus erwartet/gehört.
-    const edits = [
-      ["            ...(j.madd ? { madd: j.madd } : {}),\n        };",
-        "            ...(j.madd ? { madd: j.madd } : {}),\n            ...((m) => (m ? { sitePos: Number(m[1]) - words[wi].start } : {}))(/^(?:d|gem|tafkheem|ghunna|qalqalah)(\\d+)/.exec(key)),\n        };"],
-    ];
-    if (edits.every(([from]) => src.split(from).length === 2)) {
-      for (const [from, to] of edits) src = src.replace(from, to);
-      await writeFile(checker, src);
-      console.log("Tilawa-Patch (sitePos) angewendet");
-    } else {
-      console.warn("WARNUNG: Tilawa-Patch (sitePos) passt nicht zu dieser Version – Buchstaben werden nicht benannt");
-    }
-  }
-}
-
-// QuranApp-Patch für @tilawa/core: Madd-Prüfung ab dem ersten Madd. Die Engine misst Madds relativ zum natürlichen
-// Madd des Rezitators, bildet diesen Maßstab aber erst nach 5 gehörten natürlichen Madds – bis dahin wurde jeder Madd
-// (auch Muttaṣil) übersprungen, und jeder Mikrofonstart beginnt neu. Vorläufiger Maßstab: 2 × mittlerer kurzer Vokal
-// (ein natürlicher Madd = 2 Ḥarakāt). Geprüft mit Alafasy/Husary/Minshawy: Muttaṣil auf 2 Ḥarakāt gekürzt → gemeldet,
-// Originale → keine Meldung.
-{
-  const duration = join(here, "node_modules", "@tilawa", "core", "dist", "engine", "duration.js");
-  let src = await readFile(duration, "utf8");
-  const from = "const median = unit.count >= this.minVowels ? unit.median() : null;";
-  // Abschaltbar über die App-Einstellung (globalThis.__quranappMaddEarly = false, setzt main.ts je Sitzung)
-  const to = "const median = unit.count >= this.minVowels ? unit.median() : (s.kind === \"madd\" && globalThis.__quranappMaddEarly !== false && this.rate.count >= this.minVowels ? 2 * this.rate.median() : null);";
-  if (!src.includes("__quranappMaddEarly")) {
-    if (src.split(from).length === 2) {
-      await writeFile(duration, src.replace(from, to));
-      console.log("Tilawa-Patch (Madd-Maßstab) angewendet");
-    } else {
-      console.warn("WARNUNG: Tilawa-Patch (Madd-Maßstab) passt nicht zu dieser Version – Madds erst nach 5 natürlichen Madds");
-    }
-  }
-}
+// Tilawa v6 (npm 3.x) braucht keine QuranApp-Patches mehr: Die Fehlerstelle im Wort ergibt sich aus den
+// Tajwīd-Markierungen der Referenz (src/site.ts), und die eigene Madd-Messung von 2.x gibt es nicht mehr.
 
 await build({
   entryPoints: [join(here, "src", "main.ts")],
@@ -99,11 +57,10 @@ for (const tierName of tierNames) {
   console.log(`Modell ${tierName}: ${tier.id}@${tier.version}`);
 }
 
-// Tilawa-v5-Wortprüfer (2,2 MB, ab 2.5.0): prüft im Aussprache-Modus jedes fertige Wort mit dem Umgebungs-Audio.
-// Für beide Stufen gleich, abgelegt als word-verifier.onnx.
+// Akustischer Prüfer von Tilawa v6 (13,7 MB): Pflicht, bestätigt jeden Fehler. Abgelegt als verifier.onnx.
 {
   const v = MODEL_REGISTRY.verifier;
-  if (!v) throw new Error("Tilawa-Registry enthält keinen Wortprüfer mehr");
+  if (!v) throw new Error("Tilawa-Registry enthält keinen Prüfer");
   const url = `${DEFAULTS.assetBase}${v.base}${v.file}`;
   const cached = join(cache, `${v.id}-${v.version}.onnx`);
   const valid = async () => {
@@ -111,14 +68,14 @@ for (const tierName of tierNames) {
     return bytes !== null && createHash("sha256").update(bytes).digest("hex") === v.sha256;
   };
   if (!(await valid())) {
-    console.log(`Lade Wortprüfer ${v.id}@${v.version} (${(v.bytes / 1e6).toFixed(1)} MB) …`);
+    console.log(`Lade Prüfer ${v.id}@${v.version} (${(v.bytes / 1e6).toFixed(1)} MB) …`);
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
     await writeFile(cached, Buffer.from(await res.arrayBuffer()));
     if (!(await valid())) throw new Error(`${url}: sha256 stimmt nicht`);
   }
-  await copyFile(cached, join(out, "word-verifier.onnx"));
-  console.log(`Wortprüfer: ${v.id}@${v.version}`);
+  await copyFile(cached, join(out, "verifier.onnx"));
+  console.log(`Prüfer: ${v.id}@${v.version}`);
 }
 
 // Quran-Referenz passend zu den Modellen (Inventar aus dem Modell-Manifest) liegt im npm-Paket;
@@ -137,12 +94,12 @@ await writeFile(join(out, "reference.json"), refBytes);
 {
   const ref = JSON.parse(refBytes.toString("utf8"));
   const lines = [];
-  for (const a of ref.ayahs) (lines[a.s - 1] ??= [])[a.a - 1] = a.w.length;
+  for (const [su, ay, wis] of ref.packedAyahs) (lines[su - 1] ??= [])[ay - 1] = wis.length;
   await writeFile(join(out, "word-counts.txt"), lines.map((l) => l.join(",")).join("\n") + "\n");
 }
 console.log(`Referenz ${reference.version}`);
 
 // Reste älterer Versionen entfernen
-for (const old of ["corpus.json", "quran.json", "ref-v2.json", "model.onnx"]) await rm(join(out, old), { force: true });
+for (const old of ["corpus.json", "quran.json", "ref-v2.json", "model.onnx", "model-full.onnx", "word-verifier.onnx"]) await rm(join(out, old), { force: true });
 
 console.log(`Fertig: ${out}`);

@@ -1,4 +1,4 @@
 {
-  "tiers": ["lite", "full"],
+  "tiers": ["lite"],
   "default": "lite"
 }

@@ -11,14 +11,14 @@
  *    d/e) Aʿūḏu billāh und Basmala vor der Rezitation gelten nicht als Quranstelle,
  *    f) Klassenfilter: ohne „omitted_word“ wird die ausgelassene Aya nicht gemeldet,
  *    g) Aussprache-Modus (alle Klassen) bei korrekter Rezitation: kaum Hinweise.
- * Alles für jede mitgelieferte Modellstufe (lite, full).
+ * Alles für jede mitgelieferte Modellstufe (src/model.json; Tilawa v6: nur lite).
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as ort from "onnxruntime-node";
-import type { ReferenceAsset, TilawaSession } from "@tilawa/core";
+import type { ReferenceAssetV6, TilawaSession } from "@tilawa/core";
 import phrases from "@tilawa/core/assets/phrases-v1.json";
 import {
   EventTranslator,
@@ -36,7 +36,7 @@ import { describeSite } from "./site";
 const here = dirname(fileURLToPath(import.meta.url));
 const assets = join(here, "..", "..", "app", "src", "main", "assets", "recitation");
 
-const reference = JSON.parse(readFileSync(join(assets, "reference.json"), "utf8")) as ReferenceAsset;
+const reference = JSON.parse(readFileSync(join(assets, "reference.json"), "utf8")) as ReferenceAssetV6;
 const words = new QuranWords(reference);
 
 let failures = 0;
@@ -96,26 +96,40 @@ try {
   console.warn("Rezitation nicht verfügbar (Netz/ffmpeg) – Teil 2 übersprungen:", (e as Error).message.split("\n")[0]);
 }
 
-// 0. Buchstabe bei Aussprache-Fehlern (ohne Modell): 2:84 أَقْرَرْتُمْ, zweites Rā zu dunkel
+// 0. Buchstabe bei Aussprache-Fehlern (ohne Modell), Stelle aus den Tajwīd-Markierungen der Referenz (ref-v6)
 {
-  const ph = words.phonemes(2, 84, 13);
-  const second = [...ph].findIndex((c, k) => c === "ر" && k > ph.indexOf("ر") + 1);
-  const site = describeSite("tafkheem", ph, words.words(2, 84)![12], second, "moraqaq", "mofakham");
-  console.log("Buchstabe:", JSON.stringify(site));
-  check(site?.letterText === "2. Rā (ر)" && site.detail.startsWith("zu dunkel") && site.hlStart > 0, "Aussprache-Hinweis nennt „2. Rā“ und findet ihn im Wort");
+  const site = (cls: string, s: number, a: number, w: number, observed?: string) => {
+    const ph = words.phonemes(s, a, w);
+    return describeSite(cls, ph, words.words(s, a)![w - 1], words.holds(s, a, w), ph, observed ?? ph);
+  };
+  const shadda = site("missing_shadda", 36, 55, 3); // ٱلْجَنَّةِ
+  console.log("Šadda:", JSON.stringify(shadda));
+  const jannah = words.words(36, 55)![2];
+  check(shadda?.letterText === "Nūn (ن)" && jannah.slice(shadda.hlStart, shadda.hlEnd).startsWith("نّ"),
+    "fehlende Šadda nennt Nūn und färbt ihn mit Šadda und Vokal");
+  const madd = site("madd_natural", 2, 20, 6); // أَضَآءَ
+  console.log("Madd:", JSON.stringify(madd));
+  check(madd?.detail === "Madd Muttaṣil zu kurz (richtig: 4–5 Ḥarakāt)" && madd.hlStart >= 0, "Madd-Hinweis nennt Art, Länge und Stelle");
+  const ra = words.phonemes(2, 84, 13); // أَقْرَرْتُمْ
+  const dark = ra.indexOf("ʀ");
+  if (dark >= 0) {
+    const t = site("tafkheem", 2, 84, 13, ra.slice(0, dark) + "ر" + ra.slice(dark + 1));
+    console.log("Tafḫīm:", ra, JSON.stringify(t));
+    check(Boolean(t?.letterText.includes("Rā (ر)")) && t!.detail.startsWith("zu hell") && t!.hlStart > 0, "Tafḫīm-Hinweis nennt das Rā");
+  }
   const q = words.phonemes(112, 1, 1);
-  const kaf = describeSite("consonant_qaf_kaf", q, words.words(112, 1)![0], undefined, q, q.replace("ق", "ك"));
-  check(kaf?.letterText === "Qāf (ق)" && kaf.detail === "klang wie Kāf (ك)", "Konsonantenfehler nennt Qāf → Kāf");
-  const madd = maddDetail({ held: 2.2, expected: { min: 4, max: 5 }, direction: "short", rule: "muttasil" });
-  check(madd === "Madd Muttaṣil zu kurz: ca. 2,2 statt 4–5 Ḥarakāt", `Madd-Hinweis mit Länge: ${madd}`);
+  const kaf = site("consonant_qaf_kaf", 112, 1, 1, q.replace("ق", "ك"));
+  check(kaf?.letterText === "Qāf (ق)" && kaf.detail === "klang wie Kāf (ك)", `Konsonantenfehler nennt Qāf → Kāf (${q})`);
+  const measured = maddDetail({ held: 2.2, expected: { min: 4, max: 5 }, direction: "short", rule: "muttasil" });
+  check(measured === "Madd Muttaṣil zu kurz: ca. 2,2 statt 4–5 Ḥarakāt", `Madd-Hinweis mit Länge: ${measured}`);
   const arid = maddDetail({ held: 1.6, expected: { min: 2, max: 6 }, direction: "short", rule: "arid" });
   check(arid.includes("ca. 1,6 statt 2–6"), `Madd-Länge nicht auf einen erlaubten Wert gerundet: ${arid}`);
 }
 
 for (const tier of MODEL_TIERS) {
   const model = new Uint8Array(readFileSync(join(assets, `model-${tier}.onnx`)));
-  const wordVerifier = new Uint8Array(readFileSync(join(assets, "word-verifier.onnx")));
-  const engine = await buildEngine({ tier, ort: ort as never, backendName: "onnxruntime-node", model, wordVerifier, reference, phrases });
+  const verifier = new Uint8Array(readFileSync(join(assets, "verifier.onnx")));
+  const engine = await buildEngine({ tier, ort: ort as never, backendName: "onnxruntime-node", model, verifier, reference, phrases });
   console.log(`\n=== Modell ${tier}:`, engine.capabilities.modelVersion);
 
   // 1. Stille

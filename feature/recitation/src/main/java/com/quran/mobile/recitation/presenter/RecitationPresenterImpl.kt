@@ -232,8 +232,6 @@ class RecitationPresenterImpl @Inject constructor(
         "pronunciation",
         JSONArray(if (correctionMode) (settings?.activePronunciation ?: emptySet()).toList() else emptyList<String>())
       )
-      .put("wordVerifier", settings?.wordVerifier ?: true)
-      .put("maddEarly", settings?.maddEarly ?: true)
       .put("confirm", if (settings?.confirmNextWord == false) "delay" else "next-word")
       .put(
         "expected", JSONObject()
@@ -356,7 +354,11 @@ class RecitationPresenterImpl @Inject constructor(
     val wordText = issue.optString("word_text")
     // Aussprache-Fehler: welcher Buchstabe (z. B. „2. Rā (ر) – zu hell gesprochen“), im Wort rot markiert
     val siteLetter = issue.optString("site_letter")
-    val detail = if (siteLetter.isNotEmpty()) "$siteLetter – ${issue.optString("site_detail")}" else ""
+    val siteDetail = issue.optString("site_detail")
+    val detail = when {
+      siteLetter.isNotEmpty() -> "$siteLetter – $siteDetail"
+      else -> siteDetail // Stelle im Wort unbekannt: nur die Erklärung
+    }
     // QuranApp: kein Einblenden mehr über der Seite – das Wort wird rot markiert, Antippen zeigt die Erklärung
     state.addHistory(
       TilawaRecitationState.HistoryEntry(

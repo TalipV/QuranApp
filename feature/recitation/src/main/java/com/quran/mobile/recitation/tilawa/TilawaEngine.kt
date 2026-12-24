@@ -33,7 +33,7 @@ import java.nio.ByteOrder
 class TilawaEngine(
   context: Context,
   private val listener: Listener,
-  /** Modellstufe „lite“ oder „full“ (QuranApp-Einstellung); die Seite lädt model-<tier>.onnx. */
+  /** Modellstufe (Tilawa v6: nur „lite“); die Seite lädt model-<tier>.onnx. */
   val tier: String,
 ) {
 

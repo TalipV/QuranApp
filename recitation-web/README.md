@@ -9,7 +9,7 @@ Läuft in einer unsichtbaren WebView (`TilawaEngine.kt`).
   ausgelassene Aya (Testaudio: Al-Fātiḥa von everyayah.com; ohne Netz/ffmpeg wird dieser Teil übersprungen).
   Läuft auch im CI vor dem APK-Build.
 - `npm run regress` → Regressionstests (nicht im CI, einige Minuten): gekürzter Madd Muttaṣil mit Buchstabe und Länge,
-  Fehlalarme bei korrekter Rezitation (Wortprüfer an/aus), Schalter der App. Vor und nach einem Tilawa-Generationswechsel laufen lassen.
+  Fehlalarme bei korrekter Rezitation, Meldezeitpunkt. Vor und nach einem Tilawa-Generationswechsel laufen lassen.
 - Hinter dem Agent-Proxy lokal: `NODE_USE_ENV_PROXY=1 npm run build`.
 
 ## Aufbau
@@ -18,7 +18,7 @@ Läuft in einer unsichtbaren WebView (`TilawaEngine.kt`).
   (`verse_match`, `verse_candidate`, `word_progress`, `correction_note`). Ändert Tilawa die API, wird nur hier angepasst.
 - `src/main.ts`: WebView-Seite (Laden, Sitzungen, Audio, Rückstandsmeldung).
 - `src/model.json`: mitgelieferte Modellstufen (`tiers`, als `model-<stufe>.onnx`) und Standardstufe (`default`).
-  Die App wählt die Stufe in ihren Einstellungen und lädt die Seite mit `?tier=lite|full`.
+  Tilawa v6 (npm 3.x) gibt es nur als `lite`; dazu kommt der Pflicht-Prüfer `verifier.onnx`. Die Seite wird mit `?tier=lite` geladen.
 - Konfiguration je Sitzung (`window.tilawa.configure`): `mode`, `expected`, `memorization` (gemeldete Gedächtnisfehler),
   `pronunciation` (Klassen des Aussprache-Modus, leer = aus).
 

@@ -31,9 +31,7 @@
   <!-- Einstellungen der Erkennung (TilawaSettingsDialog) -->
   <string name="tilawa_settings_title">Einstellungen der Erkennung</string>
   <string name="tilawa_settings_model">Modell</string>
-  <string name="tilawa_settings_model_lite">Lite – schneller (25 MB)</string>
-  <string name="tilawa_settings_model_full">Full – genauer (68 MB)</string>
-  <string name="tilawa_settings_model_note">Ein Wechsel lädt das Modell neu (einige Sekunden).</string>
+  <string name="tilawa_settings_model_note">Tilawa v6 Lite (26 MB) mit akustischem Prüfer (14 MB), der jeden Fehler vor dem Melden bestätigt. v6 gibt es nur in dieser einen Stufe.</string>
   <string name="tilawa_settings_mode">Modus</string>
   <string name="tilawa_settings_mode_correction">Korrekturmodus (Fehler melden)</string>
   <string name="tilawa_settings_mode_tracking">Nur mitlesen</string>
@@ -44,16 +42,13 @@
   <string name="tilawa_settings_confirm">Fehler melden</string>
   <string name="tilawa_settings_confirm_next_word">Sobald das nächste Wort beginnt (schneller)</string>
   <string name="tilawa_settings_confirm_delay">Nach 2,5 Sekunden (Tilawa-Standard, Zeit zum Selbstkorrigieren)</string>
-  <string name="tilawa_settings_methods">Prüfverfahren (Aussprache-Modus)</string>
-  <string name="tilawa_settings_word_verifier">Wortprüfer (Tilawa V5)</string>
-  <string name="tilawa_settings_word_verifier_note">Prüft Vokale, Konsonanten, Shadda und Tajwīd jedes fertigen Wortes mit einem eigenen kleinen Modell. Aus: das Hauptmodell urteilt allein.</string>
-  <string name="tilawa_settings_madd_early">Madd ab Aufnahmebeginn prüfen (QuranApp-Ergänzung)</string>
-  <string name="tilawa_settings_madd_early_note">Tilawa allein prüft Madds erst, nachdem es 5 natürliche Madds gehört hat.</string>
   <string name="tilawa_settings_save">Speichern</string>
   <string name="tilawa_settings_saved">Gespeichert – gilt ab dem nächsten Start des Mikrofons</string>
   <string name="tilawa_settings_reloading">Gespeichert – Modell wird neu geladen</string>
   <!-- Aussprache-Klassen (Tilawa-Aussprache-Modus) -->
   <string name="tilawa_pron_short_vowel">Vokal (Ḥaraka)</string>
+  <string name="tilawa_pron_long_vowel">Langer Vokal</string>
+  <string name="tilawa_pron_vowel_length">Vokallänge (kurz/lang verwechselt)</string>
   <string name="tilawa_pron_missing_shadda">Shadda fehlt</string>
   <string name="tilawa_pron_madd">Madd zu kurz</string>
   <string name="tilawa_pron_ghunna">Ghunna</string>
@@ -67,6 +62,10 @@
   <string name="tilawa_pron_qaf_kaf">Konsonant ق / ك</string>
   <string name="tilawa_pron_dhal_zay">Konsonant ذ / ز</string>
   <string name="tilawa_pron_tha_sin">Konsonant ث / س</string>
+  <string name="tilawa_pron_zha_dhal">Konsonant ظ / ذ</string>
+  <string name="tilawa_pron_kha_ha">Konsonant خ / ح</string>
+  <string name="tilawa_pron_shin_sin">Konsonant ش / س</string>
+  <string name="tilawa_pron_other">Anderer Konsonant</string>
   <!-- Fehlerhistorie (MistakeHistoryDialog) -->
   <string name="tilawa_history_title">Fehlerhistorie (%1$d)</string>
   <string name="tilawa_history_empty">Noch keine Fehler in dieser Rezitation.</string>

@@ -5,13 +5,11 @@ import android.content.Context
 /**
  * QuranApp: Einstellungen der Rezitationserkennung (Einstellungs-Knopf in der Rezitationsleiste).
  *
- * - [tier]: Modell „lite“ (schneller) oder „full“ (genauer); beide sind in der App enthalten.
+ * - [tier]: Modellstufe; Tilawa v6 gibt es nur als „lite“ (frühere Wahl „full“ wird zu „lite“).
  * - [correctionMode]: Korrekturmodus (Fehler melden) oder nur mitlesen.
  * - [memorization]: gemeldete Gedächtnisfehler (falsches/fehlendes/zusätzliches Wort, übersprungene Stelle).
  * - [pronunciationEnabled] / [pronunciation]: Aussprache-Modus an/aus und seine gewählten Klassen
  *   (die Auswahl bleibt erhalten, wenn er aus ist). Nur im Korrekturmodus.
- * - [wordVerifier]: Tilawa-v5-Wortprüfer im Aussprache-Modus (prüft jedes Wort nochmals mit dem Audio davor/danach).
- * - [maddEarly]: QuranApp-Ergänzung, Madd schon ab Aufnahmebeginn prüfen (Tilawa allein wartet auf 5 natürliche Madds).
  * - [confirmNextWord]: Gedächtnisfehler beim nächsten Wort melden; sonst nach Tilawas 2,5 s.
  */
 class TilawaSettings(context: Context) {
@@ -22,8 +20,6 @@ class TilawaSettings(context: Context) {
     val memorization: Set<String>,
     val pronunciationEnabled: Boolean,
     val pronunciation: Set<String>,
-    val wordVerifier: Boolean = true,
-    val maddEarly: Boolean = true,
     val confirmNextWord: Boolean = true,
   ) {
     /** An die Engine: gewählte Aussprache-Klassen, leer wenn der Aussprache-Modus aus ist. */
@@ -37,9 +33,7 @@ class TilawaSettings(context: Context) {
     correctionMode = prefs.getBoolean(KEY_CORRECTION, true),
     memorization = prefs.getStringSet(KEY_MEMORIZATION, null)?.toSet() ?: MEMORIZATION_CLASSES.toSet(),
     pronunciationEnabled = prefs.getBoolean(KEY_PRON_ENABLED, true),
-    pronunciation = prefs.getStringSet(KEY_PRONUNCIATION, null)?.toSet() ?: PRONUNCIATION_CLASSES.toSet(),
-    wordVerifier = prefs.getBoolean(KEY_WORD_VERIFIER, true),
-    maddEarly = prefs.getBoolean(KEY_MADD_EARLY, true),
+    pronunciation = loadPronunciation(),
     confirmNextWord = prefs.getBoolean(KEY_CONFIRM_NEXT_WORD, true),
   )
 
@@ -50,21 +44,35 @@ class TilawaSettings(context: Context) {
       .putStringSet(KEY_MEMORIZATION, values.memorization)
       .putBoolean(KEY_PRON_ENABLED, values.pronunciationEnabled)
       .putStringSet(KEY_PRONUNCIATION, values.pronunciation)
-      .putBoolean(KEY_WORD_VERIFIER, values.wordVerifier)
-      .putBoolean(KEY_MADD_EARLY, values.maddEarly)
+      .putStringSet(KEY_PRON_KNOWN, PRONUNCIATION_CLASSES.toSet())
       .putBoolean(KEY_CONFIRM_NEXT_WORD, values.confirmNextWord)
       .apply()
   }
 
+  /** Gespeicherte Auswahl; Klassen, die es beim Speichern noch nicht gab (neue Tilawa-Version), sind an. */
+  private fun loadPronunciation(): Set<String> {
+    val saved = prefs.getStringSet(KEY_PRONUNCIATION, null)?.toSet() ?: return PRONUNCIATION_CLASSES.toSet()
+    val known = prefs.getStringSet(KEY_PRON_KNOWN, null)?.toSet() ?: OLD_PRONUNCIATION_CLASSES
+    return (saved + PRONUNCIATION_CLASSES.filter { it !in known }).filter { it in PRONUNCIATION_CLASSES }.toSet()
+  }
+
   companion object {
     const val DEFAULT_TIER = "lite"
-    val TIERS = listOf("lite", "full")
+    val TIERS = listOf("lite")
 
     /** Reihenfolge = Anzeige im Dialog */
     val MEMORIZATION_CLASSES = listOf("wrong_word", "omitted_word", "added_word", "skipped_passage")
 
     /** Reihenfolge = Anzeige im Dialog (Tilawa-Klassennamen des Aussprache-Modus) */
     val PRONUNCIATION_CLASSES = listOf(
+      "short_vowel", "long_vowel", "vowel_length", "missing_shadda", "madd_natural", "ghunna", "qalqalah", "tafkheem",
+      "consonant_h_ha", "consonant_ain_hamza", "consonant_sad_sin", "consonant_dad_dal",
+      "consonant_ta_ta", "consonant_qaf_kaf", "consonant_dhal_zay", "consonant_tha_sin",
+      "consonant_zha_dhal", "consonant_kha_ha", "consonant_shin_sin", "consonant_other",
+    )
+
+    /** Klassen bis 0.23 (Tilawa 2.x), für Einstellungen, die vor der Merkliste gespeichert wurden */
+    private val OLD_PRONUNCIATION_CLASSES = setOf(
       "short_vowel", "missing_shadda", "madd_natural", "ghunna", "qalqalah", "tafkheem",
       "consonant_h_ha", "consonant_ain_hamza", "consonant_sad_sin", "consonant_dad_dal",
       "consonant_ta_ta", "consonant_qaf_kaf", "consonant_dhal_zay", "consonant_tha_sin",
@@ -76,8 +84,7 @@ class TilawaSettings(context: Context) {
     private const val KEY_MEMORIZATION = "memorization"
     private const val KEY_PRONUNCIATION = "pronunciation"
     private const val KEY_PRON_ENABLED = "pronunciationEnabled"
-    private const val KEY_WORD_VERIFIER = "wordVerifier"
-    private const val KEY_MADD_EARLY = "maddEarly"
+    private const val KEY_PRON_KNOWN = "pronunciationKnown"
     private const val KEY_CONFIRM_NEXT_WORD = "confirmNextWord"
   }
 }

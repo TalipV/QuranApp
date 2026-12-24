@@ -8,7 +8,7 @@
  * Die Übersetzung der Tilawa-Ereignisse steckt in engine.ts.
  */
 import * as ort from "onnxruntime-web/wasm";
-import { SessionEndedError, type Engine, type ReferenceAsset, type TilawaSession } from "@tilawa/core";
+import { SessionEndedError, type Engine, type ReferenceAssetV6, type TilawaSession } from "@tilawa/core";
 import phrases from "@tilawa/core/assets/phrases-v1.json";
 import {
   DEFAULT_TIER,
@@ -17,14 +17,13 @@ import {
   MODEL_TIERS,
   QuranWords,
   buildEngine,
-  type BridgeEngine,
   sessionPolicy,
   type BridgeEvent,
   type Passage,
   type TierName,
 } from "./engine";
 
-/** Modellstufe aus der Seiten-URL (?tier=lite|full); die App lädt die Seite für einen Wechsel neu. */
+/** Modellstufe aus der Seiten-URL (?tier=lite; v6 hat nur lite); die App lädt die Seite für einen Wechsel neu. */
 const requestedTier = new URLSearchParams(location.search).get("tier") as TierName | null;
 const TIER: TierName = requestedTier && MODEL_TIERS.includes(requestedTier) ? requestedTier : DEFAULT_TIER;
 
@@ -99,15 +98,11 @@ interface BridgeConfig {
   memorization?: string[];
   /** Aussprache-/Tajwīd-Klassen; leer oder fehlend = Aussprache-Modus aus (nur im Korrekturmodus) */
   pronunciation?: string[];
-  /** Tilawa-v5-Wortprüfer im Aussprache-Modus (Standard: an) */
-  wordVerifier?: boolean;
-  /** QuranApp-Ergänzung: Madd schon vor 5 gemessenen natürlichen Madds prüfen (Standard: an) */
-  maddEarly?: boolean;
   /** Fehler bestätigen: "next-word" (Standard) oder "delay" (Tilawa-Standard, 2,5 s) */
   confirm?: "next-word" | "delay";
 }
 
-let engine: BridgeEngine | null = null;
+let engine: Engine | null = null;
 let quran: QuranWords | null = null;
 let session: TilawaSession | null = null;
 let pendingConfig: BridgeConfig | null = null;
@@ -144,8 +139,6 @@ function startSession(config: BridgeConfig): void {
   const passage: Passage | null = correction && expected
     ? { surah: expected.surah, fromAyah: expected.ayah, toAyah: Math.max(expected.ayah, expected.ayahEnd ?? expected.ayah) }
     : null;
-  engine.useWordVerifier(config.wordVerifier !== false);
-  (globalThis as { __quranappMaddEarly?: boolean }).__quranappMaddEarly = config.maddEarly !== false;
   const nextWord = config.confirm !== "delay";
   const next = passage
     ? engine.startMemorization(passage, sessionPolicy(config.pronunciation ?? [], nextWord))
@@ -197,15 +190,15 @@ async function init(): Promise<void> {
       wasm: new URL("ort-wasm-simd-threaded.wasm", location.href).href,
     };
     post({ type: "loading" });
-    const [model, wordVerifier, reference] = await Promise.all([
+    const [model, verifier, reference] = await Promise.all([
       loadBuffer(`model-${TIER}.onnx`),
-      fetch("word-verifier.onnx").then(async (r) => {
-        if (!r.ok) throw new Error(`word-verifier.onnx: HTTP ${r.status}`);
+      fetch("verifier.onnx").then(async (r) => {
+        if (!r.ok) throw new Error(`verifier.onnx: HTTP ${r.status}`);
         return new Uint8Array(await r.arrayBuffer());
       }),
       fetch("reference.json").then((r) => {
         if (!r.ok) throw new Error(`reference.json: HTTP ${r.status}`);
-        return r.json() as Promise<ReferenceAsset>;
+        return r.json() as Promise<ReferenceAssetV6>;
       }),
     ]);
     post({ type: "loading", stage: "init", percent: -1 });
@@ -215,7 +208,7 @@ async function init(): Promise<void> {
       backendName: "onnxruntime-web/wasm",
       sessionOptions: { executionProviders: ["wasm"] },
       model,
-      wordVerifier,
+      verifier,
       reference,
       phrases,
     });
