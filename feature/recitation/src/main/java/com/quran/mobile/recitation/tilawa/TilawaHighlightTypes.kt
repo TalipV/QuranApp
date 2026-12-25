@@ -17,6 +17,10 @@ object TilawaHighlightTypes {
   val MISTAKE = HighlightType(9_003, R.color.tilawa_mistake, HighlightType.Mode.COLOR,
     nightColorResId = R.color.tilawa_mistake_night)
 
+  /** Korrekturmodus: in dieser Aufnahme schon gelesene Stellen */
+  val RECITED = HighlightType(9_007, R.color.tilawa_recited, HighlightType.Mode.HIGHLIGHT,
+    nightColorResId = R.color.tilawa_recited_night)
+
   /** Fehler, dessen Stelle gerade wiederholt wird (blass rot) */
   val MISTAKE_RETRYING = HighlightType(9_005, R.color.tilawa_mistake_retrying, HighlightType.Mode.COLOR,
     nightColorResId = R.color.tilawa_mistake_retrying_night)
@@ -28,5 +32,5 @@ object TilawaHighlightTypes {
   /** Hifẓ-Modus: noch nicht rezitierte Ayat ausblenden */
   val HIDDEN = HighlightType(9_004, R.color.tilawa_ayah, HighlightType.Mode.HIDE)
 
-  val all = listOf(AYAH, WORD, MISTAKE, MISTAKE_RETRYING, MISTAKE_CORRECTED, HIDDEN)
+  val all = listOf(AYAH, WORD, RECITED, MISTAKE, MISTAKE_RETRYING, MISTAKE_CORRECTED, HIDDEN)
 }

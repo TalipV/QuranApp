@@ -65,6 +65,17 @@ class RecitationHighlightsPresenterImpl @Inject constructor(
         }
       }
 
+      // QuranApp: Lese-Verlauf (Korrekturmodus): ganze Ayat in einem Stück, die angefangene Wort für Wort
+      snapshot.recited.forEach { (ayah, upTo) ->
+        if (upTo == TilawaRecitationState.WHOLE_AYAH) {
+          add(HighlightAction.Highlight(HighlightInfo(ayah.sura, ayah.ayah, -1, TilawaHighlightTypes.RECITED, false)))
+        } else {
+          for (word in 1..upTo) {
+            add(HighlightAction.Highlight(HighlightInfo(ayah.sura, ayah.ayah, word, TilawaHighlightTypes.RECITED, false)))
+          }
+        }
+      }
+
       snapshot.mistakes.forEach { mistake ->
         val type = when (mistake.status) {
           TilawaRecitationState.Status.ACTIVE -> TilawaHighlightTypes.MISTAKE

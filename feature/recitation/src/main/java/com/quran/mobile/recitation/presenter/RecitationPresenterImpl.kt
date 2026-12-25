@@ -165,7 +165,7 @@ class RecitationPresenterImpl @Inject constructor(
     if (recitationEventPresenter.isListening()) engineHolder.current()?.stopRecording(flush = false)
     keepScreenOn(false)
     session = null
-    state.clear()
+    state.endSession()
     recitationEventPresenter.onListeningStateChange(false)
     recitationEventPresenter.onRecitationSessionChange(null)
   }
@@ -249,6 +249,7 @@ class RecitationPresenterImpl @Inject constructor(
 
   private fun pauseListening() {
     pendingStart = null
+    state.clearRecited()
     engineHolder.current()?.stopRecording()
     keepScreenOn(false)
     recitationEventPresenter.onListeningStateChange(false)
@@ -287,6 +288,10 @@ class RecitationPresenterImpl @Inject constructor(
         val word = event.getInt("word_index") + 1
         onPosition(ayah, word)
         val total = event.optInt("total_words", 0)
+        // QuranApp: gelesene Stellen im Korrekturmodus einfärben (nur während der Aufnahme)
+        if (correctionMode && recitationEventPresenter.isListening()) {
+          state.markRecited(ayah, word, total > 0 && word >= total)
+        }
         if (total > 0 && word >= total) onAyahEndReached(ayah)
       }
       "verse_match" -> {

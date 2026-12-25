@@ -42,6 +42,11 @@ class TilawaRecitationState @Inject constructor() {
     /** 1-basierte Wortposition des gerade rezitierten Wortes, -1 = unbekannt */
     val word: Int = -1,
     val mistakes: List<Mistake> = emptyList(),
+    /**
+     * QuranApp: im Korrekturmodus schon gelesene Stellen dieser Aufnahme: je Aya das höchste gelesene Wort
+     * ([WHOLE_AYAH] = ganze Aya gelesen). Wird beim Anhalten der Aufnahme gelöscht.
+     */
+    val recited: Map<SuraAyah, Int> = emptyMap(),
   )
 
   /** QuranApp: ein gemeldeter Fehler für die Fehlerhistorie (Knopf in der Rezitationsleiste). */
@@ -170,9 +175,37 @@ class TilawaRecitationState @Inject constructor() {
     return if (byAyah != 0) byAyah else aWord.coerceAtLeast(0).compareTo(bWord.coerceAtLeast(0))
   }
 
-  private companion object {
-    const val CONFIRM_WORDS = 2
-    const val CONFIRM_MILLIS = 3_000L
+  companion object {
+    /** [Snapshot.recited]: ganze Aya gelesen */
+    const val WHOLE_AYAH = Int.MAX_VALUE
+    private const val CONFIRM_WORDS = 2
+    private const val CONFIRM_MILLIS = 3_000L
+  }
+
+  /** Gelesen bis Wort [word] der Aya ([ayahDone] = Aya zu Ende gelesen). */
+  fun markRecited(ayah: SuraAyah, word: Int, ayahDone: Boolean) {
+    _flow.update { state ->
+      val before = state.recited[ayah] ?: 0
+      val after = if (ayahDone) WHOLE_AYAH else maxOf(before, word)
+      if (after == before) state else state.copy(recited = state.recited + (ayah to after))
+    }
+  }
+
+  /** Aufnahme angehalten: Lese-Verlauf entfernen, Fehlermarkierungen (rot/grün) bleiben. */
+  fun clearRecited() {
+    _flow.update { if (it.recited.isEmpty()) it else it.copy(recited = emptyMap()) }
+  }
+
+  /**
+   * Sitzung beendet: Position und Verlauf weg, rote und grüne Fehlermarkierungen bleiben bis zur nächsten Sitzung
+   * (eine gerade laufende Wiederholung gilt wieder als Fehler).
+   */
+  fun endSession() {
+    _flow.update { state ->
+      Snapshot(mistakes = state.mistakes.map {
+        if (it.status == Status.RETRYING) it.copy(status = Status.ACTIVE, passedAt = 0) else it
+      })
+    }
   }
 
   fun clear() {
