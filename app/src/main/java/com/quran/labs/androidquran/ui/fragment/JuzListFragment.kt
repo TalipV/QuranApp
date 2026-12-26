@@ -64,6 +64,8 @@ class JuzListFragment : Fragment() {
     }
 
     val adapter = QuranListAdapter(context, recyclerView, emptyArray(), false)
+    // some flavors load the list after the scroll position is restored
+    adapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
     recyclerView.adapter = adapter
     this.recyclerView = recyclerView
     this.adapter = adapter
@@ -162,10 +164,14 @@ class JuzListFragment : Fragment() {
       )
       val juzTextWithEllipsis = quarters[i] + "..."
       val builder = Builder()
-        .withText(juzTextWithEllipsis)
         .withMetadata(metadata)
         .withPage(page)
         .withJuzType(ENTRY_TYPES[i % 4])
+      if (QuranFileConstants.QUARTER_NAMES_ARE_UTHMANI) {
+        builder.withUthmaniText(juzTextWithEllipsis)
+      } else {
+        builder.withText(juzTextWithEllipsis)
+      }
       if (i % 4 == 0) {
         val overlayText = QuranUtils.getLocalizedNumber(1 + i / 4)
         builder.withJuzOverlayText(overlayText)

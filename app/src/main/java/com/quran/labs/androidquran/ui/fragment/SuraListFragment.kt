@@ -22,7 +22,6 @@ import com.quran.data.model.bookmark.EmptyReadingBookmark
 import com.quran.data.model.bookmark.ReadingBookmark
 import com.quran.labs.androidquran.QuranApplication
 import com.quran.labs.androidquran.R
-import com.quran.labs.androidquran.data.Constants
 import com.quran.labs.androidquran.data.Constants.JUZ2_COUNT
 import com.quran.labs.androidquran.data.Constants.SURAS_COUNT
 import com.quran.labs.androidquran.data.QuranDisplayData
@@ -83,8 +82,9 @@ class SuraListFragment : Fragment(), QuranTouchListener {
     viewLifecycleOwner.lifecycleScope.launch {
       // QuranApp: kein automatischer Sprung zur Sure der zuletzt gelesenen Seite (Liste beginnt oben,
       // weiterlesen über die Tracker). Upstream hatte das mit latestPageFlow wieder eingebaut.
-      viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-        readingBookmarksDao.readingBookmarksFlow().collect { bookmarks -> updateReadingBookmarks(bookmarks) }
+      viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        readingBookmarksDao.readingBookmarksFlow()
+          .collect { updateReadingBookmarks(it) }
       }
     }
 
