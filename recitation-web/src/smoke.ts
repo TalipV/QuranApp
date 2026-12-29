@@ -165,6 +165,11 @@ for (const tier of MODEL_TIERS) {
   );
   console.log("  1:3 ausgelassen, Fehler:", JSON.stringify(notesOf(skip)));
   check(notesOf(skip).some((i) => i.ayah === 3), `[${tier}] ausgelassene Aya 1:3 wird gemeldet`);
+  // Hörausschnitt: liegt um die Lücke zwischen 1:2 und 1:4 (1:2 endet nach c["001002"].length Samples)
+  const gapMs = c["001002"].length / 16;
+  const clip = notesOf(skip).find((i) => i.ayah === 3) as unknown as { audio_from_ms?: number; audio_to_ms?: number } | undefined;
+  console.log("  Hörausschnitt zu 1:3:", clip?.audio_from_ms, "–", clip?.audio_to_ms, "ms, Lücke bei", gapMs.toFixed(0), "ms");
+  check(clip?.audio_from_ms !== undefined && clip.audio_from_ms <= gapMs && clip.audio_to_ms! >= gapMs, `[${tier}] Hörausschnitt enthält die Stelle der ausgelassenen Aya`);
 
   // d) Aʿūḏu billāh + Basmala vor Yā-Sīn: Einleitung darf nicht als Stelle gelten (aʿūḏu passt zu 2:67)
   const yasin = concat([c.audhubillah, c.bismillah, c["036001"], c["036002"], c["036003"]]);

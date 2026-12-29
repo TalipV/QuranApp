@@ -16,6 +16,8 @@ import com.quran.mobile.recitation.tilawa.TilawaEngine
 import com.quran.mobile.recitation.tilawa.TilawaEngineHolder
 import com.quran.mobile.recitation.tilawa.MistakePopup
 import com.quran.mobile.recitation.tilawa.MistakeHistoryDialog
+import com.quran.mobile.recitation.tilawa.RecitationAudioLog
+import com.quran.mobile.recitation.tilawa.RecitationClipPlayer
 import com.quran.mobile.recitation.tilawa.TilawaRecitationState
 import com.quran.mobile.recitation.tilawa.TilawaSettings
 import com.quran.mobile.recitation.tilawa.TilawaSettingsDialog
@@ -62,6 +64,8 @@ class RecitationPresenterImpl @Inject constructor(
   private var pendingRelocate = false
   private var session: TilawaSession? = null
   private var correctionMode = true
+  /** QuranApp: Beginn der laufenden Aufnahme in [RecitationAudioLog] (Samples) */
+  private var segmentStart = 0L
 
   /** Aya, zu deren Folgeseite schon geblättert wurde (Ende der letzten Aya einer Seite). */
   private var turnedPageAfter: SuraAyah? = null
@@ -182,6 +186,8 @@ class RecitationPresenterImpl @Inject constructor(
     if (session == null) {
       session = TilawaSession(ayah)
       state.startSession(ayah)
+      RecitationClipPlayer.stop()
+      RecitationAudioLog.reset(activity)
       recitationEventPresenter.onRecitationSessionChange(session)
     }
     recitationEventPresenter.onListeningStateChange(true)
@@ -239,7 +245,9 @@ class RecitationPresenterImpl @Inject constructor(
           .put("ayah", ayah.ayah)
           .put("ayahEnd", quranInfo.getNumberOfAyahs(ayah.sura))
       )
-    engine.startRecording(config.toString())
+    // QuranApp: Audio mitschreiben; die Zeiten der Erkennung zählen ab dieser Aufnahme (Beginn in der Datei merken)
+    segmentStart = RecitationAudioLog.position()
+    engine.startRecording(config.toString(), keepAudio = true)
     if (engine.recording) {
       keepScreenOn(true)
     } else {
@@ -394,8 +402,20 @@ class RecitationPresenterImpl @Inject constructor(
         hlStart = issue.optInt("site_hl_start", -1),
         hlEnd = issue.optInt("site_hl_end", -1),
         attempt = attempt,
+        clipFrom = clipSample(issue, "audio_from_ms"),
+        clipTo = clipSample(issue, "audio_to_ms"),
       )
     )
+  }
+
+  private fun clipSample(issue: JSONObject, key: String): Long {
+    if (!issue.has(key)) return -1
+    return segmentStart + issue.optLong(key) * RecitationAudioLog.SAMPLE_RATE / 1000
+  }
+
+  /** QuranApp: Hörausschnitt abspielen – vorher die Aufnahme anhalten, sonst hört die Erkennung den Lautsprecher. */
+  private fun beforeClipPlayback() {
+    if (recitationEventPresenter.isListening()) pauseListening()
   }
 
   /** QuranApp: Antippen eines Wortes während der Rezitation – Fehler-Pop-up öffnen, wechseln oder schließen. */
@@ -412,16 +432,16 @@ class RecitationPresenterImpl @Inject constructor(
       TilawaRecitationState.Status.CORRECTED -> activity.getString(R.string.tilawa_popup_corrected, mistake!!.attempt + 1)
       else -> if ((mistake?.attempt ?: 1) > 1) activity.getString(R.string.tilawa_popup_again, mistake!!.attempt) else null
     }
-    MistakePopup.toggle(activity, ayah to word, entries, ::kindLabel, status, rawX, rawY)
+    MistakePopup.toggle(activity, ayah to word, entries, ::kindLabel, status, ::beforeClipPlayback, rawX, rawY)
     return true
   }
 
   /** QuranApp: Fehlerhistorie (Knopf in der Rezitationsleiste); ein Eintrag springt zur Stelle. */
   override fun showMistakeHistory() {
     val activity = activity ?: return
-    MistakeHistoryDialog.show(activity, state.history.value, ::kindLabel) { entry ->
+    MistakeHistoryDialog.show(activity, state.history.value, ::kindLabel, { entry ->
       recitationEventPresenter.onRecitationChange(entry.ayah)
-    }
+    }, ::beforeClipPlayback)
   }
 
   private fun kindLabel(kind: String): Int = when (kind) {

@@ -25,6 +25,7 @@ object MistakePopup {
 
   /** Schließt ein offenes Pop-up; true, wenn eines offen war. */
   fun dismiss(): Boolean {
+    RecitationClipPlayer.stop()
     val open = popup?.isShowing == true
     popup?.dismiss()
     popup = null
@@ -39,6 +40,8 @@ object MistakePopup {
     kindLabel: (String) -> Int,
     /** z. B. „Wird gerade wiederholt …“ oder „Beim 2. Versuch richtig“; null = nichts */
     status: String?,
+    /** vor dem Abspielen eines Hörausschnitts (Aufnahme anhalten) */
+    beforePlay: () -> Unit,
     rawX: Float,
     rawY: Float,
   ) {
@@ -94,6 +97,7 @@ object MistakePopup {
           setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         })
       }
+      clipButton(activity, entry, 0xFF90CAF9.toInt(), beforePlay)?.let { content.addView(it) }
     }
     content.addView(TextView(activity).apply {
       text = activity.getString(R.string.tilawa_popup_position, key.first.sura, key.first.ayah)

@@ -65,6 +65,9 @@ class TilawaRecitationState @Inject constructor() {
     /** betroffener Buchstabe in [wordText] (Zeichen [hlStart], [hlEnd]), -1 = keiner */
     val hlStart: Int = -1,
     val hlEnd: Int = -1,
+    /** Hörausschnitt in [RecitationAudioLog] (Samples), -1 = keiner */
+    val clipFrom: Long = -1,
+    val clipTo: Long = -1,
     /** Versuch an dieser Stelle (2 = bei der ersten Wiederholung wieder falsch) */
     val attempt: Int = 1,
   ) {

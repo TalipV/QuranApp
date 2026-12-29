@@ -102,6 +102,13 @@ export function sessionPolicy(pronunciation: readonly string[] = [], confirmNext
   return classes.length > 0 ? { ...base, pronunciation: { classes } } : base;
 }
 
+/** Hörausschnitt zu einem Fehler: so viele ms vor dem Wort … */
+const CLIP_BEFORE_MS = 4_000;
+/** … mindestens so lang … */
+const CLIP_MIN_MS = 5_000;
+/** … und bis so viele ms nach dem Ereignis (die Engine meldet etwa ein Wort später). */
+const CLIP_AFTER_MS = 1_500;
+
 /** Rücksprung: Hinweise zu den betroffenen Wörtern werden bis so viele ms (Sitzungsuhr) danach verworfen. */
 const JUMP_GRACE_AFTER_MS = 2_000;
 
@@ -239,6 +246,8 @@ export class EventTranslator {
    * abgebrochene Wort (und das danach, falls schon angefangen) und das Wort, bei dem neu eingesetzt wurde.
    */
   private jump: { words: Set<number>; untilMs: number } | null = null;
+  /** Wann (Sitzungsuhr) die Rezitation zuletzt bei einem Wort war (fortlaufende Nummer) – für den Hörausschnitt */
+  private readonly wordMs = new Map<number, number>();
 
   /** Gemeldete Gedächtnisfehler-Klassen (Aussprache-Klassen filtert schon die Engine). */
   private readonly memorization: ReadonlySet<string>;
@@ -335,6 +344,7 @@ export class EventTranslator {
     this.pending = null;
     this.onJumpBack(g, from ? this.quran.index(from) : g);
     this.current = g;
+    this.wordMs.set(g, this.nowMs);
     if (!this.firstLock) this.firstLock = { ...(from ?? w) };
     const out: BridgeEvent[] = [];
     if (from && (from.surah !== w.surah || from.ayah !== w.ayah)) {
@@ -362,6 +372,22 @@ export class EventTranslator {
     this.held = [];
     for (const e of held) out.push(...this.checker(e));
     return out;
+  }
+
+  /**
+   * QuranApp: Ausschnitt der Aufnahme zu einem Fehler bei Wort [g] (Ereigniszeit [eventMs]): ab einigen Sekunden vor
+   * dem Wort (bzw. dem letzten davor gelesenen Wort, wenn es ausgelassen wurde) bis kurz nach dem Ereignis.
+   * Lieber zu lang als zu kurz (Wunsch des Inhabers).
+   */
+  private clipFor(g: number, eventMs: number): { from: number; to: number } {
+    let wordAt: number | undefined;
+    for (let k = g; k >= g - 20 && wordAt === undefined; k--) {
+      const t = this.wordMs.get(k);
+      if (t !== undefined && t <= eventMs + 500) wordAt = t;
+    }
+    const anchor = Math.min(wordAt ?? eventMs, eventMs);
+    const from = Math.max(0, anchor - CLIP_BEFORE_MS);
+    return { from, to: Math.max(eventMs, from + CLIP_MIN_MS) + CLIP_AFTER_MS };
   }
 
   /**
@@ -395,6 +421,7 @@ export class EventTranslator {
     if (jump && e.timeMs <= jump.untilMs && jump.words.has(g)) return [];
     this.reported.add(e.id);
     const { surah, ayah, word } = e.location;
+    const clip = this.clipFor(g, e.timeMs);
     const wordText = this.quran.words(surah, ayah)?.[word - 1] ?? "";
     // Aussprache-Fehler: welcher Buchstabe (z. B. „2. Rā (ر)“, „zu hell gesprochen“), zum Einfärben im Wort
     const site = kind.startsWith("pron_")
@@ -429,6 +456,9 @@ export class EventTranslator {
         expected: e.expected ?? "",
         observed: e.observed ?? "",
         source: "tilawa",
+        // Hörausschnitt in der Aufnahme dieser Sitzung (ms ab ihrem Beginn), siehe clipFor
+        audio_from_ms: clip.from,
+        audio_to_ms: clip.to,
       },
     };
     return [note];

@@ -25,6 +25,8 @@ object MistakeHistoryDialog {
     entries: List<TilawaRecitationState.HistoryEntry>,
     labelOf: (kind: String) -> Int,
     onEntryClicked: (TilawaRecitationState.HistoryEntry) -> Unit,
+    /** vor dem Abspielen eines Hörausschnitts (Aufnahme anhalten) */
+    beforePlay: () -> Unit = {},
   ) {
     val density = activity.resources.displayMetrics.density
     val pad = (16 * density).toInt()
@@ -67,7 +69,7 @@ object MistakeHistoryDialog {
         updateHeader()
 
         group.sortedBy { it.atMillis }.forEach { entry ->
-          items.addView(entryRow(activity, entry, timeFormat, pad) {
+          items.addView(entryRow(activity, entry, timeFormat, pad, beforePlay) {
             dialog?.dismiss()
             onEntryClicked(entry)
           })
@@ -80,6 +82,7 @@ object MistakeHistoryDialog {
       .setTitle(activity.getString(R.string.tilawa_history_title, entries.size))
       .setView(ScrollView(activity).apply { addView(content) })
       .setPositiveButton(R.string.tilawa_history_close, null)
+      .setOnDismissListener { RecitationClipPlayer.stop() }
       .show()
   }
 
@@ -88,6 +91,7 @@ object MistakeHistoryDialog {
     entry: TilawaRecitationState.HistoryEntry,
     timeFormat: DateFormat,
     pad: Int,
+    beforePlay: () -> Unit,
     onClick: () -> Unit,
   ): View {
     val place = if (entry.word > 0) {
@@ -134,6 +138,7 @@ object MistakeHistoryDialog {
           alpha = 0.8f
         })
       }
+      clipButton(activity, entry, null, beforePlay)?.let { addView(it) }
     }
   }
 }

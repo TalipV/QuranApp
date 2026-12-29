@@ -45,6 +45,8 @@ class TilawaEngine(
 
   @Volatile
   private var isRecording = false
+  @Volatile
+  private var recordAudio = false
   private var recordThread: Thread? = null
 
   @SuppressLint("SetJavaScriptEnabled")
@@ -62,11 +64,13 @@ class TilawaEngine(
 
   /**
    * Startet die Aufnahme. [configJson] geht an `window.tilawa.configure`
-   * (Modus, erwartete Passage, Weiterlaufen nach Fehlern).
+   * (Modus, erwartete Passage, Weiterlaufen nach Fehlern). Mit [keepAudio] wird das Audio zusätzlich in
+   * [RecitationAudioLog] geschrieben (Hörausschnitte zu Fehlern).
    */
   @RequiresPermission(Manifest.permission.RECORD_AUDIO)
-  fun startRecording(configJson: String) {
+  fun startRecording(configJson: String, keepAudio: Boolean = false) {
     if (isRecording) return
+    recordAudio = keepAudio
 
     val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
     val recorder = AudioRecord(
@@ -120,6 +124,7 @@ class TilawaEngine(
           filled += read
         }
         if (filled == 0) continue
+        if (recordAudio) RecitationAudioLog.append(samples, filled)
         bytes.clear()
         bytes.asFloatBuffer().put(samples, 0, filled)
         val base64 = Base64.encodeToString(bytes.array(), 0, filled * BYTES_PER_SAMPLE, Base64.NO_WRAP)
