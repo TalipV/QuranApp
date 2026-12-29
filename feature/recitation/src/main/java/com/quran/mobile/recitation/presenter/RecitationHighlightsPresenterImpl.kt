@@ -85,13 +85,22 @@ class RecitationHighlightsPresenterImpl @Inject constructor(
         add(HighlightAction.Highlight(HighlightInfo(mistake.ayah.sura, mistake.ayah.ayah, mistake.word, type, false)))
       }
 
-      // Ausblenden nur während einer Sitzung, sonst bliebe die Seite leer
+      // Ausblenden nur während einer Sitzung, sonst bliebe die Seite leer.
+      // QuranApp: die laufende Aya wird Wort für Wort aufgedeckt (bis zum gerade rezitierten Wort), nicht mehr
+      // als Ganzes, sobald sie erkannt ist; solange kein Wort erkannt ist, bleibt sie ganz verdeckt.
       val sessionStart = snapshot.sessionStart
       if (hideUpcoming && sessionStart != null) {
-        val lastRecited = snapshot.ayah ?: previous(sessionStart)
+        val current = snapshot.ayah
+        val lastRevealed = if (current != null) previous(current) else previous(sessionStart)
         page.pageNumbers.forEach { pageNumber ->
-          upcomingAyahsOnPage(pageNumber, lastRecited).forEach { ayah ->
-            add(HighlightAction.Highlight(HighlightInfo(ayah.sura, ayah.ayah, -1, TilawaHighlightTypes.HIDDEN, false)))
+          upcomingAyahsOnPage(pageNumber, lastRevealed).forEach { ayah ->
+            if (ayah == current && snapshot.word > 0) {
+              // Wort-Angabe beim Verdecken = ab diesem Wort bis zum Aya-Ende (HighlightsDrawer)
+              val next = snapshot.word + 1
+              add(HighlightAction.Highlight(HighlightInfo(ayah.sura, ayah.ayah, next, TilawaHighlightTypes.HIDDEN, false)))
+            } else {
+              add(HighlightAction.Highlight(HighlightInfo(ayah.sura, ayah.ayah, -1, TilawaHighlightTypes.HIDDEN, false)))
+            }
           }
         }
       }

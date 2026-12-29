@@ -13,6 +13,7 @@ import android.util.TypedValue.COMPLEX_UNIT_DIP
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import com.quran.data.model.SuraAyah
 import com.quran.data.model.highlight.HighlightType
 import com.quran.data.model.highlight.HighlightType.Mode.BACKGROUND
 import com.quran.data.model.highlight.HighlightType.Mode.COLOR
@@ -104,8 +105,18 @@ class HighlightsDrawer(
         if (alreadyHighlightedContains(highlightType, highlight)) continue
 
         val isUnderline = highlightType.mode == UNDERLINE
+        // QuranApp: Verdecken – ganze Ayat bis an den Seitenrand, ein Wort heißt „ab diesem Wort bis zum Aya-Ende“
+        val isHide = highlightType.mode == HIDE
+        val hideFromWord = isHide && highlight.key.count { it == ':' } == 2
         val rangesToDraw = glyphsCoords?.takeIf { !highlightType.isTransitionAnimated }
-          ?.getBounds(highlight.key, !isUnderline, highlightType.mode == BACKGROUND)
+          ?.let { coords ->
+            if (hideFromWord) {
+              val (sura, ayah, word) = highlight.key.split(":").map { it.toInt() }
+              coords.getBoundsForAyahFromWord(SuraAyah(sura, ayah), word) ?: emptyList()
+            } else {
+              coords.getBounds(highlight.key, !isUnderline, highlightType.mode == BACKGROUND || isHide)
+            }
+          }
           ?: ayahLineCoords?.get(highlight.key)?.takeIf { isUnderline }?.map { it.bounds }
           ?: highlightCoordinates[highlight]?.map { it.bounds }
 
@@ -123,6 +134,10 @@ class HighlightsDrawer(
 
             when (highlightType.mode) {
               HIDE -> {
+                // QuranApp: etwas großzügiger ausschneiden – die Glyphen ragen über ihre Koordinaten hinaus,
+                // sonst bleiben am Zeilenrand Pünktchen der verdeckten Ayat sichtbar
+                val metrics = image.resources.displayMetrics
+                scaledRect.inset(-TypedValue.applyDimension(COMPLEX_UNIT_DIP, HIDE_GROW_X_DIPS, metrics), 0f)
                 // Clip out the bounds to be hidden so they don't get drawn
                 clipOutRect(canvas, scaledRect)
               }
@@ -166,5 +181,6 @@ class HighlightsDrawer(
   companion object {
     private const val UNDERLINE_THICKNESS_DIPS = 3f // dp
     private const val NIGHT_UNDERLAY_ALPHA = 0x66
+    private const val HIDE_GROW_X_DIPS = 2f // dp
   }
 }

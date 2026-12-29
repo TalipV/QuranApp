@@ -165,6 +165,21 @@ class PageGlyphsCoords(val page: Int, glyphCoords: List<GlyphCoords>) {
     return this
   }
 
+  /**
+   * QuranApp (Verdecken beim Auswendig-Rezitieren): Bereiche der Aya ab dem Wort [wordPosition] bis zu ihrem Ende,
+   * samt Pausen- und Aya-Endzeichen, je Zeile wie bei einer ganzen Aya erweitert. Null, wenn es das Wort nicht gibt.
+   */
+  fun getBoundsForAyahFromWord(ayah: SuraAyah, wordPosition: Int): List<RectF>? {
+    val glyphs = glyphsByAyah[ayah] ?: return null
+    val first = glyphs.firstOrNull { it.glyph is WordGlyph && it.glyph.wordPosition == wordPosition } ?: return null
+    return glyphs.filter { it.glyph.position >= first.glyph.position }
+      .groupingBy { it.line }
+      .fold(RectF()) { bounds, glyph -> bounds + glyph.bounds }
+      .mapValues { it.value.alignWithLine(it.key).expandToAdjacentLines(it.key) }
+      .apply { expandBoundsHorizontallyToAlignWithOtherLines(this) }
+      .values.toList()
+  }
+
   /** Expand this bounds' top and bottom to the lines above and below so that there are no gaps */
   private fun RectF.expandToAdjacentLines(line: Int): RectF {
     lineBounds[line]?.let { curLine ->

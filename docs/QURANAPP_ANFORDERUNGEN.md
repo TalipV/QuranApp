@@ -29,7 +29,7 @@ Status: ✅ umgesetzt · 🧪 umgesetzt, noch nicht am Gerät bestätigt · ⏳ 
 | R2 | Eigener Rezitationsmodus (unten rechts in der Audioleiste ein/aus), getrennt von der Wiedergabe. | ✅ |
 | R3 | Ladefortschritt des Modells sichtbar (Prozent); Start während des Ladens wird nachgeholt. | ✅ |
 | R4 | Modell nur einmal laden – Suren-Liste und Leser teilen sich eine Engine. | ✅ |
-| R5 | Hifẓ-Modus: noch nicht rezitierte Ayat ausblenden. | ✅ |
+| R5 | Hifẓ-Modus: noch nicht rezitierte Ayat ausblenden. Seit 0.29.1 wird die laufende Aya Wort für Wort aufgedeckt (bis zum gerade erkannten Wort, samt Pausenzeichen danach verdeckt), nicht mehr als Ganzes, sobald sie erkannt ist; verdeckte Ayat reichen bis an den Seitenrand und etwas über ihre Glyphen hinaus (vorher blieben am Zeilenrand Pünktchen sichtbar). | 🧪 |
 | R6 | **Erkennung verbessern: Umstieg auf Tilawa 1.0.0-rc.0** (neue Engine, verfolgt Wort für Wort, Modell `lite` mit 25 MB). Die Vokalprüfung (Ḥaraka), die Erkennung von Wiederholungen und „Aya nicht verständlich“ fallen vorerst weg, weil 1.0 sie noch nicht kann. Der Inhaber hat zugestimmt, zuerst ohne sie zu testen. | 🧪 |
 | R8 | Modell `full` (68 MB) statt `lite`: Das Zielgerät (Galaxy S24 Ultra) hat genug Leistung, Genauigkeit geht vor Größe. | 🧪 |
 | R9 | Tilawa auf 1.0.0-rc.1 aktualisiert (gleiche Modelle; Engine-Fehlerbehebungen: aʿūḏu billāh wird nicht mehr als 2:67/16:98 erkannt, weniger Fehlalarme bei Ikhfāʾ/Iqlāb und schneller Rezitation, keine doppelte „Stelle übersprungen“-Meldung). Unsere eigene Einleitungs-Erkennung bleibt als zweite Sicherung. | 🧪 |
