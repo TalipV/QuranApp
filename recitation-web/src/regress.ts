@@ -19,6 +19,8 @@
  *   Rechenzeit Server für 208 s (Husary): lite 16–19 s, full 21–23 s.
  * Tilawa v6 (npm 3.0.0, Lite + Prüfer), erster Lauf: Muttaṣil gekürzt Husary gemeldet, Alafasy nicht;
  *   Fehlalarme 2:19–23: Husary 2, Minshawy 2 (alle Idġām über die Wortgrenze); 208 s in 25 s.
+ * Tilawa 3.1.0 (gleiche Modelle): Muttaṣil wie 3.0 (Husary ja, Alafasy nein); Fehlalarme 2:19–23: 0 / 0;
+ *   208 s in 13 s. Rücksprung-Fall mit Muttaṣil auf ~2 Ḥarakāt gekürzt (vorher nur um 0,4 s, das war noch korrekt).
  *
  * Alles für jede mitgelieferte Modellstufe (src/model.json). Am Ende eine Übersicht; Exit-Code 1 bei Fehlschlägen.
  * Lokal hinter dem Agent-Proxy: NODE_USE_ENV_PROXY=1 npm run regress
@@ -176,7 +178,7 @@ for (const tier of MODEL_TIERS) {
     check(at(j1, 20, 6).length === 0 && at(j1, 20, 1).length === 0, `[${tier}] Abbruch in 2:20 Wort 6, zurück zum Aya-Anfang: keine Hinweise zu Wort 6/1 (${j1.filter((n) => n.ayah === 20).map(describe).join(" ; ") || "keine"})`);
     const j2 = await recite(engine, p, cat([a19, ms(a20, 0, 19_000), ms(a20, 14_000, a20.length / 16)]));
     check(at(j2, 20, 11).length === 0, `[${tier}] Abbruch in 2:20 Wort 11, zurück zu Wort 8: kein Hinweis zu Wort 11 (${j2.filter((n) => n.ayah === 20).map(describe).join(" ; ") || "keine"})`);
-    const real = await recite(engine, p, cat([a19, ms(a20, 0, 11_360), ms(a20, 11_760, 14_800), sil, a20]));
+    const real = await recite(engine, p, cat([a19, ms(a20, 0, 11_000), ms(a20, 12_120, 14_800), sil, a20]));
     check(at(real, 20, 6).length > 0, `[${tier}] Muttaṣil gekürzt, dann zurück: Fehler an Wort 6 bleibt gemeldet (${at(real, 20, 6).map(describe).join(" ; ") || "keiner"})`);
   }
 
