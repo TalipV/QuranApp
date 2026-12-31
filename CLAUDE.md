@@ -52,3 +52,8 @@ Gleiches Schema wie im Repository TalipV/PrayerTimeEngine:
   Fehlalarme bei korrekter Rezitation, Schalter der App. Vor und nach jedem Tilawa-Generationswechsel (z. B. v6) laufen lassen.
 - Für lokale Tests hinter dem Agent-Proxy `NODE_USE_ENV_PROXY=1` setzen. Die Umgebung „QuranApp“ erlaubt
   `tilawa.dev` (Modell) und `everyayah.com` (Testaudio).
+
+## Gemeinsamer Standard
+
+Vor einer Änderung an dieser App den Benutzer-Skill `tavu-apps` laden, falls vorhanden: Er enthält den
+technischen Standard aller Apps des Inhabers. Bei Abweichungen gelten die Regeln dieses Repositories.
