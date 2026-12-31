@@ -40,7 +40,7 @@ android {
     // versionCode setzt das CI über -PappVersionCode (4000 + Build-Nummer); 3650 nur für lokale Builds.
     // Der Abstand zu 4000 hält ihn über dem alten 3650, damit die APK als Update installiert.
     versionCode = (findProperty("appVersionCode") as String?)?.toInt() ?: 3650
-    versionName = "0.29.2"
+    versionName = "0.29.3"
     testInstrumentationRunner = "com.quran.labs.androidquran.core.QuranTestRunner"
   }
 
@@ -67,15 +67,6 @@ android {
 
   buildFeatures.buildConfig = true
 
-  signingConfigs {
-    create("release") {
-      storeFile = file((project.property("STORE_FILE") as String))
-      storePassword = project.property("STORE_PASSWORD") as String
-      keyAlias = project.property("KEY_ALIAS") as String
-      keyPassword = project.property("KEY_PASSWORD") as String
-    }
-  }
-
   flavorDimensions += listOf("pageType")
   productFlavors {
     create("madani") {
@@ -88,7 +79,6 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg")
-      signingConfig = signingConfigs.getByName("release")
       versionNameSuffix = "-beta"
       matchingFallbacks += listOf("debug", "release")
     }
@@ -103,7 +93,6 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg")
-      signingConfig = signingConfigs.getByName("release")
     }
   }
 

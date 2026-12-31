@@ -43,6 +43,13 @@ Gleiches Schema wie im Repository TalipV/PrayerTimeEngine:
 - Der Update-Check der App (`UpdateChecker.kt`) liest die Version aus diesem Release-Titel. Der Titel muss deshalb
   immer mit `<versionName>` beginnen, und das Release braucht die APK als Asset.
 
+## Signierung
+
+- Gradle baut die Release-APK unsigniert, `release-apk.yml` signiert sie mit dem Schlüssel aus den Secrets `ANDROID_*`.
+  Der Workflow prüft das Zertifikat (`CERT_SHA256`). Den Schlüssel nie ersetzen, sonst nimmt die App keine Updates mehr an.
+- Der frühere Schlüssel `signing/debug.keystore` steht noch in der öffentlichen Git-Historie. Er wurde mit 0.29.2 per
+  Rotation abgelöst (2026-12-31) und darf nie wieder verwendet werden.
+
 ## Rezitationserkennung
 
 - Brücke und Tests liegen in `recitation-web/` (siehe dortiges README).

@@ -77,34 +77,30 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/madani/release/app-madani-release.apk "out/QuranApp-${APP_VERSION}.apk"
+          cp app/build/outputs/apk/madani/release/app-madani-release-unsigned.apk "out/QuranApp-${APP_VERSION}.apk"
           ls -lh out
 
-      # Schlüsselwechsel (docs/SIGNIERSCHLUESSEL_WECHSEL.md): Der alte Schlüssel beglaubigt den neuen,
-      # so installiert die APK ab Android 9 als normales Update und die App-Daten bleiben erhalten.
-      - name: Rotate signing key
+      # Gradle baut unsigniert, signiert wird nur hier mit dem Schlüssel aus den Secrets.
+      - name: Sign APK
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # Zertifikat der installierten App; mit einem anderen ließe sie sich nicht mehr aktualisieren
+          CERT_SHA256: 32b247672c93846631cf97a0ea1284d478b8a016dab65d10f01b799cddf41869
         run: |
           if [ -z "$ANDROID_KEYSTORE_B64" ]; then echo "::error::Secret ANDROID_KEYSTORE_B64 fehlt."; exit 1; fi
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          keystore="$RUNNER_TEMP/new.p12"
-          lineage="$RUNNER_TEMP/lineage"
+          keystore="$RUNNER_TEMP/release.p12"
           trap 'rm -f "$keystore"' EXIT
           printf %s "$ANDROID_KEYSTORE_B64" | base64 -d > "$keystore"
-          old=(--ks signing/debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android)
-          new=(--ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD)
-          "$apksigner" rotate --out "$lineage" --old-signer "${old[@]}" --new-signer "${new[@]}"
-          "$apksigner" sign --lineage "$lineage" --rotation-min-sdk-version 28 \
-            "${old[@]}" --next-signer "${new[@]}" out/*.apk
-          # Ohne wirksame Rotation kein Release
-          certs=$("$apksigner" verify --min-sdk-version 28 --print-certs out/*.apk)
+          "$apksigner" sign --ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD out/*.apk
+          certs=$("$apksigner" verify --print-certs out/*.apk)
           echo "$certs"
-          if ! grep -q 'certificate SHA-256 digest' <<< "$certs" || grep -q 'CN=Android Debug' <<< "$certs"; then
-            echo "::error::APK ist nicht mit dem neuen Schlüssel signiert."; exit 1
+          if ! grep -q "certificate SHA-256 digest: $CERT_SHA256" <<< "$certs"; then
+            echo "::error::APK ist nicht mit dem erwarteten Schlüssel signiert."; exit 1
           fi
 
       # Das feste Release „latest“ wird bei jedem Build neu angelegt: Link bleibt gleich,
