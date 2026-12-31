@@ -80,6 +80,33 @@ jobs:
           cp app/build/outputs/apk/madani/release/app-madani-release.apk "out/QuranApp-${APP_VERSION}.apk"
           ls -lh out
 
+      # Schlüsselwechsel (docs/SIGNIERSCHLUESSEL_WECHSEL.md): Der alte Schlüssel beglaubigt den neuen,
+      # so installiert die APK ab Android 9 als normales Update und die App-Daten bleiben erhalten.
+      - name: Rotate signing key
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_B64" ]; then echo "::error::Secret ANDROID_KEYSTORE_B64 fehlt."; exit 1; fi
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          keystore="$RUNNER_TEMP/new.p12"
+          lineage="$RUNNER_TEMP/lineage"
+          trap 'rm -f "$keystore"' EXIT
+          printf %s "$ANDROID_KEYSTORE_B64" | base64 -d > "$keystore"
+          old=(--ks signing/debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android)
+          new=(--ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD)
+          "$apksigner" rotate --out "$lineage" --old-signer "${old[@]}" --new-signer "${new[@]}"
+          "$apksigner" sign --lineage "$lineage" --rotation-min-sdk-version 28 \
+            "${old[@]}" --next-signer "${new[@]}" out/*.apk
+          # Ohne wirksame Rotation kein Release
+          certs=$("$apksigner" verify --min-sdk-version 28 --print-certs out/*.apk)
+          echo "$certs"
+          if ! grep -q 'certificate SHA-256 digest' <<< "$certs" || grep -q 'CN=Android Debug' <<< "$certs"; then
+            echo "::error::APK ist nicht mit dem neuen Schlüssel signiert."; exit 1
+          fi
+
       # Das feste Release „latest“ wird bei jedem Build neu angelegt: Link bleibt gleich,
       # alte Assets und das alte Tag verschwinden.
       - name: Replace release
