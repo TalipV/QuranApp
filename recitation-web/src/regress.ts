@@ -21,6 +21,7 @@
  *   Fehlalarme 2:19–23: Husary 2, Minshawy 2 (alle Idġām über die Wortgrenze); 208 s in 25 s.
  * Tilawa 3.1.0 (gleiche Modelle): Muttaṣil wie 3.0 (Husary ja, Alafasy nein); Fehlalarme 2:19–23: 0 / 0;
  *   208 s in 13 s. Rücksprung-Fall mit Muttaṣil auf ~2 Ḥarakāt gekürzt (vorher nur um 0,4 s, das war noch korrekt).
+ * Tilawa 3.2.0 (gleiche Modelle): Ergebnisse wie 3.1.0. Neu: Abschweifen (Stelle wartet, siehe Test 6).
  *
  * Alles für jede mitgelieferte Modellstufe (src/model.json). Am Ende eine Übersicht; Exit-Code 1 bei Fehlschlägen.
  * Lokal hinter dem Agent-Proxy: NODE_USE_ENV_PROXY=1 npm run regress
@@ -95,14 +96,20 @@ interface Options { confirmNextWord?: boolean }
 
 /** Eine Sitzung wie in der App (Korrekturmodus, alle Gedächtnis- und Aussprache-Klassen, Schalter wie [opts]). */
 async function recite(engine: Engine, passage: Passage, audio: Float32Array, opts: Options = {}) {
+  return notesOf(await reciteEvents(engine, passage, audio, opts));
+}
+
+const notesOf = (events: BridgeEvent[]) =>
+  events.flatMap((e) => (e.type === "correction_note" ? [(e as { issue: Record<string, unknown> }).issue] : []));
+
+async function reciteEvents(engine: Engine, passage: Passage, audio: Float32Array, opts: Options = {}): Promise<BridgeEvent[]> {
   const session: TilawaSession = engine.startMemorization(passage, sessionPolicy([...PRONUNCIATION_CLASSES], opts.confirmNextWord !== false));
   const translator = new EventTranslator(words, true, passage, MEMORIZATION_CLASSES);
   const events: BridgeEvent[] = [];
   session.subscribe((e) => events.push(...translator.translate(e)));
   for (let i = 0; i < audio.length; i += 4_800) await session.pushAudio(audio.subarray(i, i + 4_800), 16_000);
   await session.end();
-  const notes = events.flatMap((e) => (e.type === "correction_note" ? [(e as { issue: Record<string, unknown> }).issue] : []));
-  return notes;
+  return events;
 }
 
 const describe = (n: Record<string, unknown>) =>
@@ -118,6 +125,8 @@ const audio = new Map<string, Float32Array>();
 for (const m of MUTTASIL_2_20) audio.set(`${m.reciter}/2:20`, await load(m.reciter, ayahs2_20));
 for (const r of ["Husary_128kbps", "Minshawy_Murattal_128kbps"]) audio.set(`${r}/2:19-23`, await load(r, ayahs2_19_23));
 audio.set("Husary_128kbps/2:19", await load("Husary_128kbps", ["002019"]));
+audio.set("Husary_128kbps/2:21-22", await load("Husary_128kbps", ["002021", "002022"]));
+audio.set("Husary_128kbps/112:1-2", await load("Husary_128kbps", ["112001", "112002"]));
 
 for (const tier of MODEL_TIERS) {
   const engine = await buildEngine({
@@ -180,6 +189,24 @@ for (const tier of MODEL_TIERS) {
     check(at(j2, 20, 11).length === 0, `[${tier}] Abbruch in 2:20 Wort 11, zurück zu Wort 8: kein Hinweis zu Wort 11 (${j2.filter((n) => n.ayah === 20).map(describe).join(" ; ") || "keine"})`);
     const real = await recite(engine, p, cat([a19, ms(a20, 0, 11_000), ms(a20, 12_120, 14_800), sil, a20]));
     check(at(real, 20, 6).length > 0, `[${tier}] Muttaṣil gekürzt, dann zurück: Fehler an Wort 6 bleibt gemeldet (${at(real, 20, 6).map(describe).join(" ; ") || "keiner"})`);
+  }
+
+  // 6. Abschweifen: Die Stelle wartet (nie zurück, nicht an der fremden Stelle), Ausgelassenes wird gemeldet.
+  {
+    const a = (k: string) => audio.get(`Husary_128kbps/${k}`)!;
+    const cat = (ps: Float32Array[]) => { const o = new Float32Array(ps.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of ps) { o.set(p, i); i += p.length; } return o; };
+    const sil = new Float32Array(16_000);
+    const p = { surah: 2, fromAyah: 19, toAyah: 30 };
+    const places = (events: BridgeEvent[]) => events.flatMap((e) => {
+      const w = e as unknown as { type: string; surah: number; ayah: number; word_index: number };
+      return w.type === "word_progress" ? [{ surah: w.surah, at: w.ayah * 1000 + w.word_index }] : [];
+    });
+    const back = places(await reciteEvents(engine, p, cat([a("2:19"), sil, a("112:1-2"), sil, a("2:20")])));
+    check(back.every((w, i) => w.surah === 2 && (i === 0 || w.at >= back[i - 1]!.at)), `[${tier}] 2:19, 112:1–2, 2:20: Stelle springt nie zurück oder in die fremde Sure`);
+    check((back.at(-1)?.at ?? 0) >= 20_020, `[${tier}] 2:19, 112:1–2, 2:20: nach der Rückkehr geht es weiter (bis ${back.at(-1)?.at})`);
+    const skipped = await reciteEvents(engine, p, cat([a("2:19"), sil, a("2:21-22")]));
+    check(notesOf(skipped).some((n) => n.kind === "possible_skipped_passage" && n.ayah === 20), `[${tier}] 2:20 ausgelassen: wird gemeldet (${notesOf(skipped).map(describe).join(" ; ") || "keine"})`);
+    check(places(skipped).every((w) => w.at < 21_000), `[${tier}] 2:20 ausgelassen: Stelle wartet davor`);
   }
 
   // 4. Meldezeitpunkt „nach 2,5 s“ (Tilawa-Standard) läuft ebenfalls fehlerfrei

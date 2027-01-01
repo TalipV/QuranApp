@@ -274,6 +274,9 @@ export class EventTranslator {
 
   private position(e: PositionEvent): BridgeEvent[] {
     this.nowMs = e.timeMs;
+    // Tilawa 3.2: Rezitation ist woanders (andere Sure, Stelle übersprungen), die Stelle wartet. `observed` springt dabei
+    // oft ein Wort zurück; das ist keine Wiederholung (sonst: Hinweise verworfen, Fehler fälschlich „wird wiederholt“).
+    if (e.away) return [];
     const best = e.observed[0];
     if (!best) return [];
     const rival = e.observed.slice(1).find((c) => !this.passage || this.inPassage(c.word));
